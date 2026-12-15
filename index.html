@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#064fc0">
+  <meta name="description" content="Karm Sorathiya’s interactive portfolio of UI design and full-stack development.">
+  <link rel="icon" href="/sun.svg">
+  <link rel="preload" as="image" href="/art/coast.webp">
+  <link rel="stylesheet" href="/src/style.css">
+  <title>Karm Sorathiya — UI design &amp; full-stack development</title>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="arrow" viewBox="0 0 24 24">
+      <path d="M3 12H21M13.5 4.5 21 12l-7.5 7.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="shines" viewBox="0 0 40 42">
+      <path d="M5 21Q6 10 12 3M16 27Q24 16 33 13M22 37Q28 35 36 36" stroke="#ffdc62" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+    </symbol>
+  </svg>
+  <div class="scenery" aria-hidden="true">
+    <div class="land day"></div>
+    <div class="land dusk"></div>
+    <div class="land midnight"></div>
+    <div class="land night"></div>
+    <canvas id="air"></canvas>
+  </div>
+
+  <header>
+    <a href="#home" aria-label="Home" class="sun"><img width="56" height="56" src="/sun.svg" alt=""></a>
+    <nav aria-label="Portfolio">
+      <a href="#home" aria-current="page">Home</a>
+      <a href="#work">Work</a>
+      <a href="#about">About</a>
+      <a href="#contact">Contact <svg class="ne"><use href="#arrow"/></svg></a>
+    </nav>
+    <button id="sound" type="button" aria-pressed="false" aria-label="Sound">
+      <span class="equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+      <span class="sound-label">Sound <span id="sound-state">off</span></span>
+    </button>
+  </header>
+
+  <main>
+    <section id="home" class="chapter active" aria-labelledby="intro-title">
+      <div class="frame intro">
+        <div class="copy">
+          <h1 id="intro-title">
+            <span class="script hello">Hey, I’m<svg class="rays"><use href="#shines"/></svg></span>
+            <span class="name"><span data-name></span><span class="period">.</span>
+              <svg class="swipe" viewBox="0 0 404 36" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M5 31Q90 4 232 4Q340 3 401 15Q406 20 398 20C291 10 140 13 6 36Q0 36 5 31Z"/>
+                <path d="M25 33Q148 9 311 14Q359 15 388 20Q392 22 382 22Q206 10 25 33Z"/>
+              </svg>
+            </span>
+          </h1>
+          <p id="intro-line"></p>
+        </div>
+      </div>
+    </section>
+    <section id="story" class="chapter" aria-labelledby="story-title">
+      <div class="frame story">
+        <div class="copy">
+          <h2 id="story-title"></h2>
+          <p id="story-line"></p>
+          <a class="text-link" href="#work">See my work <svg class="down"><use href="#arrow"/></svg></a>
+        </div>
+      </div>
+    </section>
+    <section id="work" class="chapter" aria-labelledby="work-title">
+      <div class="frame work">
+        <div class="copy">
+          <h2 class="script" id="work-title">Selected work<svg class="rays"><use href="#shines"/></svg></h2>
+          <div class="project-info" aria-live="polite">
+            <h3 id="project-title"></h3>
+            <p id="project-description"></p>
+          </div>
+          <button class="text-link" id="open-project">Open project <svg class="ne"><use href="#arrow"/></svg></button>
+          <div class="project-controls" hidden>
+            <button class="round" id="previous" aria-label="Previous project"><svg class="left"><use href="#arrow"/></svg></button>
+            <span id="project-index"></span>
+            <button class="round" id="next" aria-label="Next project"><svg><use href="#arrow"/></svg></button>
+          </div>
+        </div>
+        <button id="artwork" aria-label="Open interactive project">
+          <canvas id="preview"></canvas>
+          <span class="round"><svg class="ne"><use href="#arrow"/></svg></span>
+        </button>
+      </div>
+    </section>
+    <section id="about" class="chapter" aria-labelledby="about-title">
+      <div class="frame about">
+        <div id="studio">
+          <div id="model"></div>
+          <div class="spots" aria-label="Objects in my room"></div>
+        </div>
+        <div class="copy">
+          <h2 class="script" id="about-title">A little about me<svg class="rays"><use href="#shines"/></svg></h2>
+          <div id="personal" aria-live="polite">
+            <h3></h3>
+            <p></p>
+          </div>
+          <p id="room-instruction">Tap a <span>+</span> to look around.</p>
+          <button id="reset-room" class="text-link" hidden><svg class="left"><use href="#arrow"/></svg> About me</button>
+        </div>
+      </div>
+    </section>
+    <section id="contact" class="chapter" aria-labelledby="contact-title">
+      <div class="frame contact">
+        <div class="copy">
+          <p class="script">Over to you<svg class="rays"><use href="#shines"/></svg></p>
+          <h2 id="contact-title">Say hello<span class="period">.</span></h2>
+          <p id="contact-note"></p>
+          <div class="email">
+            <a id="mailto" class="text-link"></a>
+            <button id="copy-email" title="Copy email" aria-label="Copy email">
+              <svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.6">
+                <rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v10a1 1 0 0 0 1 1h1"/>
+              </svg>
+            </button>
+            <span role="status" id="copied"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <div id="plane" aria-hidden="true">
+    <svg class="trail" viewBox="0 0 330 174" fill="none">
+      <path d="M3 143 C112 198 227 114 185 72 C146 32 103 149 224 108 Q272 92 318 24" stroke="white" stroke-width="2" stroke-dasharray="7 9" stroke-linecap="round"/>
+    </svg>
+    <svg class="airplane" viewBox="0 0 120 94" fill="none">
+      <path d="M2 29 116 3 43 49Z" fill="#fff"/>
+      <path d="M43 49 116 3 48 81Z" fill="#9fc9ea"/>
+      <path d="M48 81 55 55 78 65Z" fill="#5b96d2"/>
+      <path d="M55 55 116 3 94 89Z" fill="#fffef5"/>
+      <path d="M55 55 116 3 94 89Z" fill="url(#wing)"/>
+      <defs><linearGradient id="wing"><stop stop-color="#baddf5"/><stop offset=".76" stop-color="#f7fcff"/></linearGradient></defs>
+    </svg>
+  </div>
+  <footer>
+    <a class="explore" href="#story">
+      <span class="round"><svg class="down"><use href="#arrow"/></svg></span>
+      <span id="explore-label">Scroll to explore</span>
+    </a>
+    <div class="position" aria-hidden="true"><span id="current">01</span><span class="track"><i></i></span><span>05</span></div>
+  </footer>
+  <dialog id="project" aria-labelledby="detail-title">
+    <div class="detail">
+      <div class="detail-bar">
+        <button class="back"><svg class="left"><use href="#arrow"/></svg> Back to work</button>
+        <button class="round close" aria-label="Close project" autofocus>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m5 5 14 14M19 5 5 19"/></svg>
+        </button>
+      </div>
+      <div class="experiment">
+        <canvas id="piece" role="img"></canvas>
+        <div id="views"></div>
+      </div>
+      <div class="notes">
+        <div>
+          <h2 id="detail-title"></h2>
+          <p id="medium"></p>
+        </div>
+        <div>
+          <p id="description"></p>
+          <div class="links"><a class="text-link" id="visit" target="_blank" rel="noopener">Visit site <svg class="ne"><use href="#arrow"/></svg></a><a class="text-link" id="source" target="_blank" rel="noopener">GitHub <svg class="ne"><use href="#arrow"/></svg></a></div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
