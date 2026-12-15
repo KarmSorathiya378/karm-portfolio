@@ -2,7 +2,7 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { drawSketch } from './art.js'
-import { showDisc, showProcess, showTyping } from './monitor.js'
+import { showDisc, showProcess } from './monitor.js'
 import { makeDesk } from './desk.js'
 
 // Studio lighting is evaluated in camera space. Multiple soft boxes leave
@@ -227,16 +227,17 @@ function makeCase(root, texture) {
 
   // Power key, shallow vents, status light and disk drive.
   box(face, recess, -1.222, -1.067, 1.181, 0.391, 0.285, 0.055, 0.027)
-  box(face, orange, -1.222, -1.058, 1.223, 0.328, 0.229, 0.108, 0.047)
-  ring(face, umber, -1.222, -1.058, 1.279, 0.057, 0.009)
-  box(face, orange, -1.222, -1.003, 1.284, 0.051, 0.045, 0.009)
-  box(face, umber, -1.222, -1.015, 1.294, 0.018, 0.079, 0.012)
+  const power = group(face)
+  box(power, orange, -1.222, -1.058, 1.223, 0.328, 0.229, 0.108, 0.047)
+  ring(power, umber, -1.222, -1.058, 1.279, 0.057, 0.009)
+  box(power, orange, -1.222, -1.003, 1.284, 0.051, 0.045, 0.009)
+  box(power, umber, -1.222, -1.015, 1.294, 0.018, 0.079, 0.012)
   for (let i = 0; i < 6; i++) {
     box(face, recess, -0.859 + 0.079 * i, -1.058, 1.181, 0.04, 0.212, 0.021, 0.01)
     box(face, black, -0.859 + 0.079 * i, -1.066, 1.192, 0.022, 0.18, 0.004)
   }
   cylinder(face, black, -0.162, -1.047, 1.188, 0.051, 0.017)
-  cylinder(face, led, -0.162, -1.047, 1.2, 0.036, 0.014)
+  const light = cylinder(face, led, -0.162, -1.047, 1.2, 0.036, 0.014)
   box(face, lip, 0.832, -1.019, 1.181, 1.278, 0.134, 0.035, 0.015)
   box(face, black, 0.824, -1.006, 1.201, 1.232, 0.079, 0.016, 0.007)
   box(face, recess, 1.275, -1.183, 1.188, 0.31, 0.086, 0.023, 0.011)
@@ -283,7 +284,7 @@ function makeCase(root, texture) {
   label(badge, 'KARM', '#fff4df', 0.211, 0.087, 0.061, 0.67, 0.24)
   label(badge, 'STUDIO', '#fff4df', 0.211, -0.133, 0.061, 0.67, 0.164)
   for (let i = 0; i < 4; i++) box(rear, rubber, -0.57 + i * 0.38, -1, -1.152, 0.26, 0.11, 0.02)
-  return { face, rear }
+  return { face, rear, power, light }
 }
 
 function makeBoard(root) {
@@ -430,10 +431,10 @@ function makeDisplay() {
   texture.generateMipmaps = false
   texture.minFilter = T.LinearFilter
   let last
-  function draw(t, mode, blink, x, y, preview, play, step, typed) {
+  function draw(t, mode, blink, x, y, preview, play, step, brightness) {
     const frame =
-      mode === 'typing'
-        ? 'typed:' + typed
+      brightness !== 1
+        ? mode + ':' + brightness
         : mode === 'face'
           ? [mode, blink, x, y].join()
           : mode + Math.floor(t * 14)
@@ -448,9 +449,7 @@ function makeDisplay() {
       ctx.shadowColor = '#ffab43'
       ctx.shadowBlur = 13
       ctx.fillStyle = '#ffb03a'
-      if (mode === 'typing') {
-        showTyping(ctx, typed)
-      } else if (mode === 'mail') {
+      if (mode === 'mail') {
         ctx.strokeStyle = '#ffb03a'
         ctx.lineWidth = 15
         ctx.lineJoin = 'round'
@@ -482,6 +481,17 @@ function makeDisplay() {
     ctx.restore()
     ctx.fillStyle = 'rgba(0,0,0,.155)'
     for (let y = 0; y < 440; y += 4) ctx.fillRect(0, y, 640, 1.4)
+    if (brightness < 1) {
+      const halfHeight = brightness ** 2 * 220
+      ctx.fillStyle = '#0a090f'
+      ctx.fillRect(0, 0, 640, 220 - halfHeight)
+      ctx.fillRect(0, 220 + halfHeight, 640, 220 - halfHeight)
+      if (brightness > 0) {
+        const width = 620 * Math.min(1, brightness * 4)
+        ctx.fillStyle = 'rgba(255,243,196,' + (1 - brightness) + ')'
+        ctx.fillRect(320 - width / 2, 218, width, 4)
+      }
+    }
     texture.needsUpdate = true
   }
   return { texture, draw }
@@ -563,13 +573,15 @@ export function createComputer(canvas) {
   const display = makeDisplay()
   const root = group(scene)
   root.rotation.order = 'ZXY'
-  const { face, rear } = makeCase(root, display.texture)
+  const { face, rear, power, light } = makeCase(root, display.texture)
   const board = makeBoard(root)
   const phones = makeHeadphones(root)
   const disc = makeDisc(scene, root, camera)
   const cord = phones.userData.cord
   phones.remove(cord)
-  for (const part of [face, rear, board, phones, cord]) batchPart(part)
+  face.remove(power, light)
+  for (const part of [face, rear, board, phones, cord, power]) batchPart(part)
+  face.add(power, light)
   phones.add(cord)
   const studio = makeDesk(root, {
     finish,
@@ -603,7 +615,8 @@ export function createComputer(canvas) {
     anchor,
     dive = 0,
     mode = 'face',
-    typed,
+    brightness = 1,
+    depressed = 0,
     blink = 1,
     x = 0,
     y = 0,
@@ -626,7 +639,7 @@ export function createComputer(canvas) {
       previousWidth = width
       overscan = extent
     }
-    display.draw(t, mode, blink, x, y, preview, play, step, typed)
+    display.draw(t, mode, blink, x, y, preview, play, step, brightness)
     root.rotation.set(pitch, yaw + spin, roll, 'ZXY')
     root.position.set(0.005, 0.29 - 1.17 * apart - (play?.load || 0) * 0.525, 0)
     camera.position.z = 12.5 + 4.12 * apart
@@ -636,7 +649,7 @@ export function createComputer(canvas) {
       studio.desk.position.y = -1.61 - 8.6 * (1 - lift)
       studio.animate({ pour, focus, sway, t })
     }
-    cord.visible = furniture < 0.1 && mode !== 'typing'
+    cord.visible = furniture < 0.1
     camera.position.z += 5.72 * lift
     // Center the desk on its midpoint as it turns around the computer.
     root.position.x -= 0.92 * Math.sin(yaw + spin) * lift
@@ -647,8 +660,15 @@ export function createComputer(canvas) {
     board.visible = apart > 0.012
     phones.position.y = 0.04 + apart * 2.77
     phones.rotation.x = apart * -0.13
+    power.position.z = -depressed * 0.062
+    light.visible = brightness > 0.15
     disc(play, rect)
     renderer.render(scene, camera)
+    if (anchor && (!play || play.stage === 2)) {
+      anchorPoint.set(-1.222, -1.058, 1.284)
+      face.localToWorld(anchorPoint).project(camera)
+      anchor('power', (anchorPoint.x + 1) / 2, (1 - anchorPoint.y) / 2)
+    }
     if (anchor && studio.desk.visible) {
       for (const [name, point] of Object.entries(studio.anchors)) {
         point.getWorldPosition(anchorPoint).project(camera)

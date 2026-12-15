@@ -1,3 +1,4 @@
+import { drawMemories } from './travel.js'
 import { clamp, mix, smooth } from './pose.js'
 import { chime, whoosh } from './sound.js'
 
@@ -125,7 +126,7 @@ function circuit(ctx, x, y, s, t, a) {
   ctx.restore()
 }
 
-function throughScreen(ctx, w, h, p, t) {
+function throughScreen(ctx, w, h, p, distance) {
   const delta = p - 0.485
   const cover = 1 - smooth((Math.abs(delta) - 0.075) / 0.155)
   if (cover <= 0) return
@@ -137,36 +138,57 @@ function throughScreen(ctx, w, h, p, t) {
   const x = w / 2,
     y = h / 2
   glow(ctx, x, y, R * 0.78, '#6939fbe0')
-  glow(ctx, x, y, R * 0.32, '#ff6448cc')
+  glow(ctx, x, y, R * 0.31, '#c451a378')
   ctx.translate(x, y)
-  // Successive outlines of the CRT form a tunnel down to its silicon.
-  ctx.save()
-  for (let j = 0; j < 15; j++) {
-    const depth = (j / 15 + p * 1.7 + t * 0.054) % 1
-    const size = R * (0.105 + 1.38 * depth ** 3)
+  const d = distance ?? (p < 0.485 ? -0.65 + (p - 0.485) * 6 : 4.9 + (p - 0.485) * 6)
+  const unit = Math.min(w, h)
+  const phase = (d + 12) * 0.92
+  // Repeating CRT outlines with a shared vanishing point.
+  glow(ctx, 0, 0, unit * 0.18, '#ff9e75ad')
+  glow(ctx, 0, 0, unit * 0.047, '#fff6cecc')
+  shine(ctx, 0, 0, unit * 0.018, '#ffedc4')
+  for (let j = 18; j >= 0; j--) {
+    const z = (j + 1 - (phase % 1)) * 0.365 + 0.175
+    const k = 1 / z
+    const dx = w * 0.415 * k,
+      dy = h * 0.412 * k
     ctx.save()
-    ctx.rotate(0.65 * Math.sin(7 * p + depth * 3.75))
+    ctx.rotate(0.105 * Math.sin(d * 1.85 + z))
+    ctx.globalAlpha *= Math.min(1, 0.23 + 0.73 * k)
     ctx.beginPath()
-    ctx.roundRect(-size, -size * 0.71, size * 2, size * 1.42, size * 0.29)
-    ctx.lineWidth = 1 + depth * 3.5
-    ctx.strokeStyle = j % 4 === 0 ? '#ff9248ae' : '#c8b7ff6b'
+    ctx.roundRect(-dx, -dy, 2 * dx, 2 * dy, Math.min(dx, dy) * 0.56)
+    ctx.lineWidth = 0.65 + 1.83 * k
+    ctx.strokeStyle = (j - Math.floor(phase)) % 4 === 0 ? '#ffa85aba' : '#ccbfff6a'
+    ctx.stroke()
+    ctx.setLineDash([1, 9])
+    ctx.lineWidth = Math.max(1, 3.8 * k)
+    ctx.strokeStyle = '#daccff64'
     ctx.stroke()
     ctx.restore()
   }
-  ctx.restore()
-  ctx.rotate(p * 2)
-  for (let i = 0; i < 185; i++) {
+  ctx.save()
+  for (let i = 0; i < 208; i++) {
     const a = seed(i) * tau
-    const d = ((seed(i + 980) + p * 4.2 + t * 0.093) % 1) ** 3
-    const r = R * (d + 0.042)
-    const r2 = r * (1.04 + seed(999 - i) * 0.32)
+    const ratio = ((seed(i + 980) + phase * 0.26) % 1) ** 2
+    const r = ratio + 0.022,
+      trail = ratio * (0.033 + seed(i + 230) * 0.12)
+    if (i % 13 === 0)
+      shine(
+        ctx,
+        Math.cos(a) * r * w,
+        Math.sin(a) * r * h,
+        unit * (0.004 + 0.021 * ratio),
+        i % 2 ? '#ffce59' : '#b6ffef',
+      )
     ctx.beginPath()
-    ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r)
-    ctx.lineTo(Math.cos(a) * r2, Math.sin(a) * r2)
-    ctx.lineWidth = 0.65 + 2.8 * d
+    ctx.moveTo(Math.cos(a) * r * w, Math.sin(a) * r * h)
+    ctx.lineTo(Math.cos(a) * (r + trail) * w, Math.sin(a) * (r + trail) * h)
+    ctx.lineWidth = 0.6 + 2 * ratio
     ctx.strokeStyle = ['#ffb557', '#ffffffbf', '#af99ff8c', '#c1c3ff88'][i % 4]
     ctx.stroke()
   }
+  ctx.restore()
+  drawMemories(ctx, w, h, d)
   ctx.restore()
 }
 
@@ -269,9 +291,9 @@ export function initJourney(reduced) {
     document.body.classList.add('pouring')
     whoosh('spill')
   }
-  function draw(ms, p, dirty) {
+  function draw(ms, p, dirty, distance) {
     const time = reduced.matches ? 0 : ms / 1000
-    const burst = p > 0.255 && p < 0.715 && !reduced.matches
+    const burst = distance != null || (p > 0.255 && p < 0.715 && !reduced.matches)
     if (burst && !portal) whoosh('enter')
     portal = burst
     if (!dirty && !cup && !covered && p === previous && (reduced.matches || ms - last < 42 || p === 4)) return
@@ -308,7 +330,7 @@ export function initJourney(reduced) {
     )
     if (covered) ctx.clearRect(0, 0, w, h)
     covered = burst || !!cup
-    if (burst) throughScreen(ctx, w, h, p, time)
+    if (burst) throughScreen(ctx, w, h, p, distance)
     if (cup) {
       const age = clamp((ms - cup.start) / 1740)
       cup.machine.tip(smooth(age / 0.235))

@@ -209,14 +209,16 @@ export function initProjects(reduced) {
     get('#project-type').textContent = data.type
     get('#medium').textContent = data.medium
     get('#description').textContent = data.description
-    get('.links').hidden = !data.url
+    get('.links').hidden = !data.url && !data.source
+    get('#visit').hidden = !data.url
     get('#visit').href = data.url || ''
     get('#source').href = data.source || ''
     get('#source').hidden = !data.source
     view = 0
     dragX = undefined
     panel.classList.toggle('study', !!data.sketch)
-    get('#views').hidden = !!data.sketch
+    panel.classList.toggle('lab', data.title === 'PC Builder Lab')
+    get('#views').hidden = !!data.sketch || data.views.length < 2
     get('#study-controls').hidden = !data.sketch
     get('.pull').hidden = !!data.sketch
     sheet.hidden = true

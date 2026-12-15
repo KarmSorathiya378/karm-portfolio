@@ -88,7 +88,12 @@
               </svg>
             </div>
             <h1 id="identity">
-              Karm<button type="button" id="keycap" aria-label="Open the keyboard" title="Type on the TV">
+              Karm<button
+                type="button"
+                id="keycap"
+                aria-label="Ask Karm’s desk assistant"
+                title="Talk to my keyboard"
+              >
                 <svg aria-hidden="true"><use href="#prompt" /></svg></button
               ><br />Sorathiya<span class="period">.</span>
             </h1>
@@ -133,7 +138,20 @@
               <svg><use href="#prompt" /></svg> Selected work
             </div>
             <h2 id="work-title">Pick a disc<span class="period">.</span></h2>
-            <div id="discs" role="group" aria-label="Choose a disc to play on the TV"></div>
+            <div class="rack">
+              <div id="discs" role="group" aria-label="Select a project disc"></div>
+              <div class="record-bar">
+                <button id="prev-disc" aria-label="Previous disc">
+                  <svg><use href="#arrow" /></svg>
+                </button>
+                <button id="insert-disc" title="Insert disc">
+                  <strong id="record-title"></strong><span id="record-info"></span>
+                </button>
+                <button id="next-disc" aria-label="Next disc">
+                  <svg><use href="#arrow" /></svg>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -154,7 +172,7 @@
               <button aria-pressed="false">Bloom</button>
             </div>
             <button id="replay" class="text-link">
-              Explore my project timeline <svg><use href="#arrow" /></svg>
+              Fly through my projects <svg><use href="#arrow" /></svg>
             </button>
           </div>
         </div>
@@ -226,11 +244,12 @@
         <canvas id="computer" aria-hidden="true"></canvas>
         <canvas id="fallback-screen" width="640" height="440" aria-hidden="true" hidden></canvas>
       </div>
+      <button id="power" aria-label="Turn TV off" title="Turn TV off"></button>
       <button id="turn" aria-label="Spin the computer"></button>
       <div class="objects" hidden>
         <button class="prop" data-object="sound" aria-label="Toggle music"><span>Play music</span></button>
-        <button class="prop" data-object="keys" aria-label="Open the keyboard">
-          <span>Try typing</span>
+        <button class="prop" data-object="keys" aria-label="Ask Karm’s desk assistant">
+          <span>Ask about Karm</span>
         </button>
         <button class="prop" data-object="plant" aria-label="View my sketches">
           <span>My sketches</span>
@@ -263,78 +282,78 @@
       <button id="skip" class="text-link">
         Skip loading <svg><use href="#arrow" /></svg>
       </button>
-      <button id="play" hidden><span aria-hidden="true"></span>Play</button>
+      <button id="play" hidden></button>
       <div class="cue" hidden>
         <svg
-          viewBox="0 0 62 59"
+          viewBox="0 0 76 70"
           stroke="currentColor"
           fill="none"
-          stroke-width="2.6"
+          stroke-width="2.5"
           stroke-linecap="round"
           stroke-linejoin="round"
         >
-          <path d="M57 53C30 57 9 30 31 29S11 63 5 6m-2 16L5 5l16 7" /></svg
-        >Press play!
+          <path d="M4 63C54 64 61 34 42 37C29 39 47 68 70 6m-19 9 19-9 2 19" /></svg
+        >Press power to play
       </div>
     </div>
-    <dialog id="typing" aria-label="Type on the TV">
+    <dialog id="typing" aria-label="Pip, Karm’s desk assistant">
       <div class="type-bar">
         <button id="exit-typing" class="text-link">
           <svg><use href="#arrow" /></svg> Back to desk
         </button>
-        <button id="key-noise" aria-pressed="true">Key sounds on</button>
+        <button id="speak" aria-pressed="false" title="Read answers aloud">
+          <svg viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" fill="none" stroke-width="2">
+            <path d="M4 10v4m4-8v12m4-15v18m4-14v10m4-7v4" /></svg
+          ><span>Read aloud</span>
+        </button>
       </div>
-      <div id="key-tray">
-        <div id="key-rows" role="group" aria-label="Mechanical keyboard"></div>
-        <div id="key-help">Use these keys or your keyboard</div>
-        <output class="sr-only" id="transcript" aria-live="polite"></output>
-      </div>
-    </dialog>
-    <dialog id="travel" aria-labelledby="stop-title">
-      <div class="travel-wrap">
-        <div class="travel-top">
-          <span><i></i>Project timeline</span>
-          <button id="skip-travel" class="text-link">
-            Skip timeline <svg><use href="#arrow" /></svg>
-          </button>
-        </div>
-        <div class="travel-body">
-          <div class="stop-copy" aria-live="polite">
-            <div id="stop-index"></div>
-            <h2 id="stop-title"></h2>
-            <p id="stop-info"></p>
-            <a id="stop-link" class="text-link" target="_blank" rel="noopener"
-              ><span></span> <svg class="ne"><use href="#arrow" /></svg
-            ></a>
+      <div class="console">
+        <div id="conversation">
+          <div class="pip-face"><canvas id="pip" width="416" height="320" aria-hidden="true"></canvas></div>
+          <div class="answer-area">
+            <div class="assistant-name"><i></i>Pip<span>Desk assistant</span></div>
+            <div id="response" aria-live="polite" role="status"></div>
+            <div id="suggestions" aria-label="Suggested questions"></div>
           </div>
-          <button type="button" id="slide" aria-haspopup="dialog">
-            <img alt="" id="stop-shot" />
-            <svg
-              class="expand"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              stroke-width="2.2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              fill="none"
-              aria-hidden="true"
-            >
-              <path d="M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6" />
-            </svg>
-          </button>
         </div>
-        <div class="travel-bottom">
-          <button id="hold">Pause</button>
-          <div id="track" role="group" aria-label="Jump to a project"></div>
-          <button class="text-link" id="next-stop">
-            <span>Next</span> <svg><use href="#arrow" /></svg>
-          </button>
+        <div id="key-tray">
+          <div class="deck-line">
+            <form id="ask">
+              <span aria-hidden="true">›</span>
+              <input
+                id="question"
+                aria-label="Ask about Karm"
+                inputmode="none"
+                autocomplete="off"
+                maxlength="240"
+                placeholder="Ask about Karm…"
+                spellcheck="false"
+              />
+              <button type="submit" aria-label="Send question">
+                <svg><use href="#arrow" /></svg>
+              </button>
+            </form>
+            <div class="audio-meter" aria-hidden="true"></div>
+            <button id="dial" title="Mute keyboard" aria-label="Keyboard sound" aria-pressed="true">
+              <i></i>
+            </button>
+          </div>
+          <div id="key-rows" role="group" aria-label="Mechanical keyboard"></div>
         </div>
+        <div id="type-help">Press Enter to send<span> · </span> AI answers can be wrong.</div>
       </div>
     </dialog>
-    <dialog id="inspection" aria-label="Enlarged project image">
-      <button aria-label="Close image">Close <span aria-hidden="true">×</span></button>
-      <img alt="" />
+    <dialog id="travel" aria-label="Fly through Karm’s work">
+      <div class="flight-controls">
+        <button id="hold" aria-label="Pause flight"><i></i></button>
+        <div id="track"></div>
+        <button id="skip-travel" class="text-link">
+          Skip <svg><use href="#arrow" /></svg>
+        </button>
+      </div>
+      <div class="sr-only">
+        PC Builder Lab, 3DHV, Marshell, Orbit and Bloom. Use the arrow keys to travel.
+      </div>
     </dialog>
     <footer>
       <a class="explore" href="#inside">

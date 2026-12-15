@@ -54,7 +54,36 @@ export function printDisc(canvas, index) {
   c.beginPath()
   c.arc(0, 0, 334, 0, tau)
   c.clip()
-  if (item.sketch === 1) {
+  if (item.title === 'PC Builder Lab') {
+    c.fillStyle = '#12489d'
+    c.fillRect(-338, -338, 676, 676)
+    for (let i = -6; i <= 6; i++) {
+      c.fillStyle = '#6ac6ff70'
+      c.fillRect(i * 52, -340, 2, 680)
+      c.fillRect(-340, i * 52, 680, 2)
+    }
+    c.strokeStyle = '#91faff'
+    c.lineWidth = 13
+    for (const x of [-228, -192]) c.strokeRect(x, x, -2 * x, -2 * x)
+    for (let i = -4; i <= 4; i++)
+      for (let j = 0; j < 4; j++) {
+        c.rotate(tau / 4)
+        c.fillStyle = i % 2 ? '#fbffee' : '#35daff'
+        c.fillRect(i * 43 - 10, -304, 20, 76)
+      }
+  } else if (item.title === '3DHV') {
+    c.fillStyle = '#ffbf32'
+    c.fillRect(-338, -338, 676, 676)
+    for (let i = 0; i < 6; i++) {
+      c.rotate(tau / 6)
+      for (let j = 0; j < 5; j++) {
+        c.fillStyle = j % 2 ? '#fff4be' : '#21183a'
+        c.fillRect(-65, -300 + j * 27, 134, 14)
+      }
+    }
+    circle(158, ink)
+    circle(144, '#ff763b')
+  } else if (item.sketch === 1) {
     for (let i = 0; i < 15; i++) {
       c.rotate(0.16)
       c.beginPath()
@@ -126,6 +155,49 @@ export function initPlayer(machine, viewer, reduced, arrive) {
   const cue = deck.querySelector('.cue')
   const background = [...document.querySelectorAll('header,main,footer,#machine')]
   let session
+  let current = 0
+  const title = document.querySelector('#record-title')
+  const info = document.querySelector('#record-info')
+  function select(index, preview = true) {
+    current = (index + projects.length) % projects.length
+    Array.from(discs.children).forEach((button, i) => {
+      let delta = i - current
+      if (delta > 2) delta -= projects.length
+      if (delta < -2) delta += projects.length
+      button.style.setProperty('--slot', delta)
+      button.style.setProperty('--depth', Math.abs(delta))
+      button.style.zIndex = 4 - Math.abs(delta)
+      button.setAttribute('aria-current', delta === 0)
+    })
+    title.textContent = projects[current].title
+    info.textContent = '0' + (current + 1) + ' / 05  ·  ' + projects[current].type
+    machine.preview(preview ? current : -1)
+  }
+  document.querySelector('#prev-disc').onclick = () => select(current - 1)
+  document.querySelector('#next-disc').onclick = () => select(current + 1)
+  document.querySelector('#insert-disc').onclick = () => choose(current)
+  let downX,
+    swiped = false
+  discs.onpointerdown = (e) => {
+    downX = e.clientX
+    swiped = false
+  }
+  discs.onpointerup = (e) => {
+    if (downX == null || Math.abs(e.clientX - downX) < 28) {
+      downX = null
+      return
+    }
+    swiped = true
+    select(current + Math.sign(downX - e.clientX))
+    downX = null
+  }
+  discs.onpointercancel = () => (downX = null)
+  document.querySelector('#work').onkeydown = (e) => {
+    if (!['ArrowRight', 'ArrowLeft'].includes(e.key)) return
+    e.preventDefault()
+    select(current + (e.key === 'ArrowRight' ? 1 : -1))
+    discs.children[current].focus({ preventScroll: true })
+  }
   function finish(open, throughScreen = false) {
     const { index, canvas, button } = session
     session = null
@@ -144,6 +216,7 @@ export function initPlayer(machine, viewer, reduced, arrive) {
     if (session || document.querySelector('#project').open || document.body.classList.contains('pouring'))
       return
     arrive()
+    if (index < 0) index = current
     const button = discs.children[index]
     const canvas = button.querySelector('canvas')
     const r = canvas.getBoundingClientRect()
@@ -153,13 +226,18 @@ export function initPlayer(machine, viewer, reduced, arrive) {
       button,
       image: viewer.preview(index),
       start: performance.now(),
-      origin: { x: r.x + r.width / 2, y: r.y + r.height / 2, size: canvas.offsetWidth },
+      origin: {
+        x: r.x + r.width / 2,
+        y: r.y + r.height / 2,
+        size: canvas.offsetWidth * (1 - Math.abs(Number(button.style.getPropertyValue('--slot'))) * 0.1),
+      },
       stage: -1,
     }
+    select(index, false)
     background.forEach((el) => (el.inert = true))
     deck.hidden = false
     play.hidden = cue.hidden = true
-    play.setAttribute('aria-label', 'Play ' + projects[index].title)
+    play.setAttribute('aria-label', 'Press the TV power button to play ' + projects[index].title)
     chime(index)
     document.body.classList.add('reading')
     button.classList.add('selected')
@@ -178,7 +256,7 @@ export function initPlayer(machine, viewer, reduced, arrive) {
       status.textContent = [
         'Inserting ' + title,
         'Reading ' + title,
-        title + ' ready. Press Play to open.',
+        title + ' ready. Press the orange power button to play.',
         'Opening ' + title,
       ][stage]
       if (stage === 1) whoosh('drive')
@@ -210,16 +288,26 @@ export function initPlayer(machine, viewer, reduced, arrive) {
     const tag = document.createElement('span')
     tag.textContent = data.type
     button.append(canvas, label, tag)
-    button.onclick = () => choose(i)
-    button.onpointerenter = button.onfocus = () => {
-      if (!session) machine.preview(i)
+    button.setAttribute('aria-label', 'Insert ' + data.title + ' disc')
+    button.title = data.title
+    button.onclick = (e) => {
+      if (!swiped || !e.detail) choose(i)
     }
-    button.onpointerleave = button.onblur = () => {
-      if (!session) machine.preview(-1)
+
+    button.onpointerenter = (e) => {
+      if (!session && e.pointerType === 'mouse') machine.preview(i)
     }
+    button.onfocus = () => {
+      if (!session && button.matches(':focus-visible')) select(i)
+    }
+    button.onpointerleave = () => {
+      if (!session) machine.preview(current)
+    }
+
     discs.append(button)
     document.fonts.ready.then(() => printDisc(canvas, i))
   })
+  select(0, false)
   skip.onclick = () => {
     if (session) session.fast = true
   }

@@ -63,7 +63,9 @@ export function showDisc(ctx, t, preview, play) {
   ctx.textAlign = 'center'
   ctx.fillStyle = cream
   ctx.fillText(selected.title, 320, 266, 520)
-  if (!ready) {
+  if (ready) {
+    text(ctx, 'DISC 0' + (index + 1) + '   /   READY', 33, 320, 350, mint)
+  } else {
     const pct = play.feed < 1 ? 0.18 * play.flight + 0.12 * play.feed : 0.3 + 0.7 * play.read
     bar(ctx, 100, 308, 440, 12, '#ffffff42')
     bar(ctx, 100, 308, Math.max(8, pct * 440), 12, color)
@@ -126,32 +128,4 @@ export function showProcess(ctx, step) {
       else text(ctx, '>_', 34, x + 42, y + 48, mint)
     }
   }
-}
-
-// Use the same text layout on the live glass and the lightweight player.
-export function showTyping(ctx, typed) {
-  ctx.fillStyle = '#101321'
-  ctx.fillRect(0, 0, 640, 440)
-  text(ctx, 'K S   /   T Y P E', 28, 320, 80, mint)
-  bar(ctx, 64, 104, 512, 3, '#74e7c666')
-  ctx.font = 'bold 48px monospace'
-  ctx.textAlign = 'left'
-  if (!typed) {
-    ctx.fillStyle = cream
-    ctx.fillText('> Type here', 68, 245)
-    bar(ctx, 404, 247, 26, 7, yellow)
-    return
-  }
-  const lines = ['']
-  for (const ch of typed) {
-    if (ch === '\n') lines.push('')
-    else {
-      lines[lines.length - 1] += ch
-      if (lines.at(-1).length === 17) lines.push('')
-    }
-  }
-  ctx.fillStyle = cream
-  const visible = lines.slice(-4)
-  visible.forEach((line, i) => ctx.fillText(line, 68, 173 + i * 65, 506))
-  bar(ctx, 68 + ctx.measureText(visible.at(-1)).width, 181 + (visible.length - 1) * 65, 26, 7, yellow)
 }

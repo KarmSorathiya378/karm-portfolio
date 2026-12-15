@@ -30,6 +30,38 @@ export const projects = [
   },
 
   {
+    title: 'PC Builder Lab',
+    type: 'Simulator',
+    color: '#32c6fb',
+    medium: 'Virtual assembly · React & Three.js',
+    description:
+      'Build a PC without buying the parts. Fit a processor in the right socket, route the power cables and check your work. Switch between a 3D workbench and a wiring diagram as you go.',
+    source: profile.github + '/PC-Simulator',
+    views: [
+      {
+        label: 'Guided build',
+        image: '/art/assembly.png',
+        alt: 'A half-built PC and a component tray in the guided simulator',
+      },
+    ],
+  },
+  {
+    title: '3DHV',
+    type: 'Learning lab',
+    color: '#ffbd41',
+    medium: 'Interactive hardware · 3D learning',
+    description:
+      'What does each socket on a motherboard do? Rotate a model and follow its numbered pins, then try 64 questions across eight topics. One challenge asks you to find the parts on a real board.',
+    source: profile.github + '/3d-hardware-tutorials',
+    views: [
+      {
+        label: 'Motherboard',
+        image: '/art/hardware.png',
+        alt: 'A 3D motherboard with numbered pins and a guide to each component',
+      },
+    ],
+  },
+  {
     title: 'Orbit',
     type: 'Motion study',
     color: '#9370ff',
@@ -46,32 +78,5 @@ export const projects = [
     medium: 'Interactive canvas · Generative drawing',
     description:
       'Six petals emerge from hundreds of fine curves. Each line turns a little farther than the last. Drag across the flower to wind the petals tighter or let them unfold.',
-  },
-]
-
-export const stops = [
-  {
-    title: 'PC Builder Lab',
-    tag: 'Assembly',
-    copy: 'How do you learn to build a PC without buying the parts? I made a virtual workbench where you can fit a CPU, wire the case and test the build.',
-    image: '/art/assembly.png',
-    alt: 'A partially assembled PC and a tray of parts in the guided lab',
-    link: profile.github + '/PC-Simulator',
-  },
-  {
-    title: '3DHV',
-    tag: 'Exploration',
-    copy: 'I wanted to see what each part actually does. Rotate a motherboard, tap the numbered pins and try 64 questions across eight topics.',
-    image: '/art/hardware.png',
-    alt: 'A 3D motherboard with numbered pins for exploring its components',
-    link: profile.github + '/3d-hardware-tutorials',
-  },
-  {
-    title: 'Marshell',
-    tag: 'Workspace',
-    copy: 'From what’s inside a computer to what’s on my screen. Marshell brings my terminals, task board and live website previews into one desktop app.',
-    image: '/art/website.webp',
-    alt: projects[0].views[1].alt,
-    link: projects[0].url,
   },
 ]

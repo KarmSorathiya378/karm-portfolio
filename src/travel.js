@@ -1,124 +1,191 @@
-import { stops } from './content.js'
+import { projects } from './content.js'
+import { drawSketch } from './art.js'
+import { clamp, smooth } from './pose.js'
 import { chime } from './sound.js'
+
+const order = [1, 2, 0, 3, 4]
+const notes = [
+  'Start with the parts.',
+  'Look a little closer.',
+  'Give ideas a home.',
+  'Follow the motion.',
+  'Let the code bloom.',
+]
+const memories = []
+function prepare() {
+  if (memories.length) return
+  order.forEach((id, i) => {
+    const project = projects[id]
+    const image = document.createElement(project.sketch ? 'canvas' : 'img')
+    if (project.sketch) {
+      image.width = 480
+      image.height = 320
+      drawSketch(image, project.sketch, 1)
+    } else image.src = project.views.at(-1).image
+    memories.push({ image, project, quote: notes[i] })
+  })
+}
+
+// The frame, its screen and the handwritten note all share a depth.
+// As the camera passes, the corners diverge and move behind the viewer.
+export function drawMemories(ctx, w, h, distance) {
+  prepare()
+  const portrait = h > w
+  const edge = 0.346
+  for (let i = memories.length - 1; i >= 0; i--) {
+    const { image, project, quote } = memories[i]
+    const z = 0.99 + (i - distance) * 0.92
+    if (z <= 0.36 || z > 3.2) continue
+    const k = 1 / z
+    const side = i % 4 === 0 || i % 4 === 3 ? -1 : 1
+    const high = i % 4 < 2 ? -1 : 1
+    const twist = 0.105 * Math.sin(i + distance * 0.85)
+    const size = Math.min(w * (portrait ? 0.36 : 0.21), h * 0.325) * k
+    const x = (portrait ? 0.26 : 0.323) * w * k * side
+    const y = (portrait ? edge : 0.312) * h * k * high
+    ctx.save()
+    ctx.globalAlpha *= smooth((2.67 - z) / 1.31) * smooth((z - 0.36) / 0.28)
+    ctx.rotate(twist)
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.rotate(0.064 * side * high)
+    ctx.transform(1, -side * high * 0.045, 0, 1, 0, 0)
+    ctx.scale(size / 300, size / 300)
+    ctx.shadowColor = project.color + '80'
+    ctx.shadowBlur = Math.min(35, size * 0.14)
+    ctx.lineWidth = 2
+    ctx.strokeStyle = project.color
+    ctx.fillStyle = '#141128'
+    ctx.beginPath()
+    ctx.roundRect(-150, -115, 300, 230, 22)
+    ctx.fill()
+    ctx.stroke()
+    ctx.shadowBlur = 0
+    ctx.save()
+    ctx.beginPath()
+    ctx.roundRect(-141, -106, 282, 177, 14)
+    ctx.clip()
+    if (image.width) {
+      const fit = Math.max(282 / image.width, 177 / image.height)
+      ctx.drawImage(
+        image,
+        -image.width * fit * 0.5,
+        -17.5 - image.height * fit * 0.5,
+        image.width * fit,
+        image.height * fit,
+      )
+    }
+    ctx.restore()
+    ctx.fillStyle = project.color
+    ctx.beginPath()
+    ctx.arc(-122, 92, 5, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.font = 'bold 22px "DM Sans",sans-serif'
+    ctx.fillStyle = '#fff8ed'
+    ctx.fillText(project.title, -106, 100)
+    ctx.textAlign = 'right'
+    ctx.font = '600 15px monospace'
+    ctx.fillStyle = project.color
+    ctx.fillText('0' + (i + 1), 127, 98)
+    ctx.font = '630 15px monospace'
+    ctx.fillStyle = '#ffedce'
+    ctx.textAlign = 'left'
+    ctx.fillText(['ASSEMBLE', 'EXPLORE', 'BUILD', 'MOVE', 'PLAY'][i], -143, -132)
+    ctx.fillStyle = project.color
+    ctx.fillRect(-151, -145, 3, 14)
+    ctx.restore()
+    // An inscription on the opposite curve of the same ring.
+    ctx.translate(-x * 0.93, -y * 0.86)
+    ctx.rotate(-0.13 * high * side)
+    ctx.textAlign = 'center'
+    ctx.fillStyle = '#fff7e2'
+    ctx.font = '650 ' + Math.max(10, size * (portrait ? 0.164 : 0.153)) + 'px Caveat,cursive'
+    ctx.fillText(quote, 0, 0, size * 1.64)
+    ctx.strokeStyle = project.color
+    ctx.lineWidth = Math.max(1.3, size * 0.011)
+    ctx.beginPath()
+    ctx.moveTo(-size * 0.44, size * 0.065)
+    ctx.quadraticCurveTo(0, size * 0.02, size * 0.42, size * 0.06)
+    ctx.stroke()
+    ctx.restore()
+  }
+}
 
 export function initTravel(reduced) {
   const dialog = document.querySelector('#travel')
-  const get = (selector) => dialog.querySelector(selector)
-  const hold = get('#hold')
-  const next = get('#next-stop')
-  const track = get('#track')
-  let index, paused, done, last, elapsed, lastWheel
-  const duration = 7200
-  const imageViewer = document.querySelector('#inspection')
-  let resumeAfterImage = false
-  get('#slide').onclick = () => {
-    resumeAfterImage = !paused
-    setPaused(true)
-    const image = imageViewer.querySelector('img')
-    image.src = stops[index].image
-    image.alt = stops[index].alt
-    imageViewer.showModal()
-  }
-  imageViewer.onclick = () => imageViewer.close()
-  imageViewer.onclose = () => {
-    if (resumeAfterImage) setPaused(false)
-  }
-  get('#stop-link').onfocus = () => setPaused(true)
-  const segments = stops.map((stop, i) => {
-    const button = document.createElement('button')
-    button.setAttribute('aria-label', 'Show ' + stop.title)
-    button.onclick = () => show(i)
-    track.append(button)
-    return button
-  })
-  function setPaused(state) {
-    paused = state
-    hold.textContent = paused ? 'Resume' : 'Pause'
-    dialog.classList.toggle('paused', state)
-  }
-  function show(i) {
-    if (i >= stops.length) return finish()
-    index = i
-    elapsed = 0
-    last = performance.now()
-    const stop = stops[i]
-    chime(i + 1)
-    get('#stop-index').textContent = '0' + (i + 1) + ' / 0' + stops.length + '   ·   ' + stop.tag
-    get('#stop-title').textContent = stop.title
-    get('#stop-info').textContent = stop.copy
-    get('#slide').setAttribute('aria-label', 'Enlarge ' + stop.title + ' screenshot')
-    get('#stop-shot').src = stop.image
-    get('#stop-shot').alt = stop.alt
-    get('#stop-link').href = stop.link
-    get('#stop-link span').textContent = stop.link.includes('github.com')
-      ? 'View on GitHub'
-      : 'Visit Marshell'
-    next.querySelector('span').textContent = i === stops.length - 1 ? 'Continue' : 'Next'
-    segments.forEach((button, n) => {
-      button.setAttribute('aria-current', n === i ? 'step' : 'false')
-      button.style.setProperty('--fill', n < i ? 1 : 0)
-    })
-    if (reduced.matches) return
-    const motion = { duration: 740, easing: 'cubic-bezier(.15,.72,.22,1)' }
-    get('#slide').animate(
-      [
-        { opacity: 0, transform: 'rotateY(-24deg) translateZ(-750px) rotate(5deg)' },
-        { opacity: 1, transform: 'rotateY(-9deg) rotate(2deg)' },
-      ],
-      motion,
-    )
-    get('.stop-copy').animate(
-      [
-        { opacity: 0, transform: 'translateY(24px)' },
-        { opacity: 1, transform: 'none' },
-      ],
-      motion,
-    )
+  const hold = document.querySelector('#hold')
+  const track = document.querySelector('#track')
+  const duration = 15500
+  let paused, done, last, progress, goal, previous, changed
+  function pause(value) {
+    paused = value
+    hold.setAttribute('aria-label', paused ? 'Resume flight' : 'Pause flight')
+    hold.classList.toggle('paused', paused)
   }
   function start(callback) {
+    prepare()
     done = callback
+    progress = goal = 0
+    previous = -1
+    last = performance.now()
+    changed = true
     dialog.showModal()
-    setPaused(reduced.matches)
-    lastWheel = performance.now()
-    show(0)
-    for (const stop of stops.slice(1)) new Image().src = stop.image
+    pause(reduced.matches)
   }
   function finish() {
     if (!dialog.open) return
     dialog.close()
     done()
   }
-  function tick(ms) {
-    if (!paused && !document.hidden) elapsed += Math.min(150, Math.max(0, ms - last))
-    last = ms
-    if (paused) return
-    segments[index].style.setProperty('--fill', Math.min(1, elapsed / duration))
-    if (elapsed >= duration) show(index + 1)
+  function move(n) {
+    goal = clamp(goal + n)
+    if (reduced.matches) progress = goal
+    changed = true
   }
   dialog.oncancel = (e) => {
     e.preventDefault()
     finish()
   }
-  get('#skip-travel').onclick = finish
-  hold.onclick = () => setPaused(!paused)
-  next.onclick = () => show(index + 1)
+  document.querySelector('#skip-travel').onclick = () => finish()
+  hold.onclick = () => pause(!paused)
   dialog.onkeydown = (e) => {
     if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return
     e.preventDefault()
-    if (!e.repeat) show(['ArrowRight', 'ArrowDown'].includes(e.key) ? index + 1 : Math.max(0, index - 1))
+    if (!e.repeat) move(['ArrowRight', 'ArrowDown'].includes(e.key) ? 0.16 : -0.16)
   }
   dialog.addEventListener(
     'wheel',
     (e) => {
-      if (e.ctrlKey || dialog.scrollHeight > dialog.clientHeight + 2) return
+      if (e.ctrlKey) return
       e.preventDefault()
-      const time = performance.now()
-      if (time - lastWheel >= 950 && Math.abs(e.deltaY) > 16) {
-        lastWheel = time
-        show(e.deltaY > 0 ? index + 1 : Math.max(0, index - 1))
-      }
+      move(Math.max(-0.04, Math.min(0.04, e.deltaY * 0.00019)))
     },
     { passive: false },
   )
-  return { start, tick, open: () => dialog.open, paused: () => paused }
+  let y
+  dialog.ontouchstart = (e) => {
+    y = e.touches[0].clientY
+  }
+  dialog.ontouchmove = (e) => {
+    const dy = y - e.touches[0].clientY
+    move((dy / innerHeight) * 0.51)
+    y = e.touches[0].clientY
+  }
+  function tick(ms) {
+    const dt = Math.max(0, Math.min(120, ms - last))
+    last = ms
+    if (!paused && !document.hidden) goal = clamp(goal + dt / duration)
+    if (!changed && paused && Math.abs(goal - progress) < 0.0002) return false
+    changed = false
+    progress += (goal - progress) * (1 - Math.exp(-dt / 130))
+    if (goal === 1 && progress > 0.999) {
+      finish()
+      return false
+    }
+    const current = Math.min(4, Math.floor(progress * 5))
+    if (current !== previous) chime((previous = current))
+    track.style.setProperty('--flight', progress)
+    return true
+  }
+  return { start, tick, open: () => dialog.open, distance: () => progress * 5.55 - 0.65 }
 }

@@ -205,7 +205,7 @@ function park() {
   touching = false
   dirty = true
 }
-initKeyboard(machine, park)
+initKeyboard(park, reduced, (index) => player.choose(index))
 function visitTimeline(replay = false) {
   park()
   armed = false
@@ -352,27 +352,18 @@ window.addEventListener(
   { passive: false },
 )
 
-let lastTunnel = 0
 function tick(ms) {
   requestAnimationFrame(tick)
   const dt = Math.min(100, ms - last)
   if (dt < 14 && !dirty) return
   last = ms
   if (travel.open()) {
-    const draw = dirty || (!travel.paused() && ms - lastTunnel > 40)
-    travel.tick(ms)
-    if (draw) {
-      journey.draw(ms, 0.485, true)
-      lastTunnel = ms
-    }
+    const redraw = travel.tick(ms)
+    if (redraw || dirty) journey.draw(ms, 0.485, true, travel.distance())
     dirty = !travel.open()
     return
   }
-  if (typing.open) {
-    machine.update(0, dt, dirty)
-    dirty = false
-    return
-  }
+  if (typing.open) return
   if (transition) {
     const progress = Math.min(1, Math.max(0, (ms - transition.start) / transition.duration))
     window.scrollTo({

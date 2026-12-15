@@ -1,112 +1,282 @@
 import { keystroke } from './sound.js'
+import { createAssistant } from './pip.js'
+import { profile, projects } from './content.js'
+import { animatePip } from './face.js'
 
 const digits = '1234567890'
 const symbols = '!@#$%^&*()'
 const keys = [
-  [...digits],
-  [...'qwertyuiop'],
-  [...'asdfghjkl'],
-  ['Shift', ...'zxcvbnm', 'Backspace'],
-  ['Clear', ',', ' ', '.', 'Enter'],
+  ['Esc', ...digits, 'Backspace'],
+  [...'qwertyuiop', '?'],
+  ['Shift', ...'asdfghjkl', 'Enter'],
+  [...'zxcvbnm', ',', '.', '!'],
+  ['Clear', '@', ' ', 'ArrowLeft', 'ArrowRight'],
 ]
-const names = { ' ': 'Space', Shift: 'Shift', Backspace: 'Delete', Enter: 'Enter', Clear: 'Clear' }
-const glyphs = { Shift: '⇧', Backspace: '⌫', ' ': 'Space' }
-export function initKeyboard(machine, pause) {
-  const dialog = document.querySelector('#typing')
-  const sound = document.querySelector('#key-noise')
-  const transcript = document.querySelector('#transcript')
+const names = { ' ': 'Space', Backspace: 'Delete', ArrowLeft: 'Left', ArrowRight: 'Right' }
+const glyphs = { Shift: '⇧', Backspace: '⌫', ArrowLeft: '←', ArrowRight: '→', ' ': 'K S', Enter: 'Enter ↵' }
+export function initKeyboard(park, reduced, load) {
+  const get = (s) => document.querySelector(s)
+  const dialog = get('#typing'),
+    board = get('#key-rows'),
+    input = get('#question')
+  const tray = get('#key-tray'),
+    dial = get('#dial'),
+    speak = get('#speak')
+  const response = get('#response'),
+    suggestions = get('#suggestions')
+  const voice = new Audio()
+  voice.preload = 'none'
   const buttons = new Map()
-  let typing = '',
-    shifted = false,
-    audible = !!window.AudioContext
+  const pip = animatePip(dialog, reduced)
+  let shifted = false,
+    audible = !!window.AudioContext,
+    spoken = false,
+    closing = false
+  let agent,
+    sequence = [],
+    waitReply,
+    reply
+  const engage = () => input.focus({ preventScroll: true })
+
+  // Project the full keyboard out of its position on the desk and rewind
+  // the same motion when leaving, even if the opening is interrupted.
+  function paths() {
+    const from = get('[data-object="keys"]').getBoundingClientRect()
+    const to = tray.getBoundingClientRect()
+    const x = from.x + from.width / 2 - to.x - to.width / 2,
+      y = from.y + from.height / 2 - to.y - to.height / 2
+    const angle = get('#about').classList.contains('active') ? -11 : 13
+    const start =
+      'translate(' +
+      x +
+      'px,' +
+      y +
+      'px) rotate(' +
+      angle +
+      'deg) scale(' +
+      from.width / to.width +
+      ') rotateX(52deg)'
+    const opts = { duration: 780, fill: 'both', easing: 'cubic-bezier(.23,.77,.23,1)' }
+    return [
+      dialog.animate([{ opacity: 0 }, { opacity: 1, offset: 0.66 }, { opacity: 1 }], opts),
+      tray.animate(
+        [
+          { transform: start },
+          { transform: 'translateY(-1.2%) rotateX(0deg) scale(1.01)', offset: 0.8 },
+          { transform: 'none' },
+        ],
+        opts,
+      ),
+      ...[get('#conversation'), get('.type-bar'), get('#type-help')].map((node) =>
+        node.animate(
+          [
+            { opacity: 0, transform: 'translateY(20px)' },
+            { opacity: 1, transform: 'none' },
+          ],
+          { ...opts, duration: 430, delay: 350 },
+        ),
+      ),
+    ]
+  }
   function launch() {
-    pause()
+    if (dialog.open) return
+    park()
+    closing = false
+    agent = createAssistant()
+    show(agent.greeting)
     dialog.showModal()
-    machine.type(typing)
-    document.querySelector('#key-rows').focus({ preventScroll: true })
+    if (spoken) say()
+    engage()
+    pip.start()
+    if (!reduced.matches) sequence = paths()
   }
-  document.querySelector('#keycap').onclick = launch
-  document.querySelector('[data-object="keys"]').onclick = launch
-  document.querySelector('#exit-typing').onclick = () => dialog.close()
-  dialog.onclose = () => {
-    typing = transcript.textContent = ''
-    machine.type(null)
-    shift(false)
+  function close(project) {
+    if (closing) return
+    closing = true
+    clearTimeout(waitReply)
+    voice.pause()
+    function finish() {
+      pip.stop()
+      dialog.close()
+      sequence.forEach((a) => a.cancel())
+      sequence = []
+      input.value = ''
+      shift(false)
+      if (project != null) load(project)
+    }
+    if (reduced.matches || !sequence.length) return finish()
+    for (const animation of sequence) {
+      animation.playbackRate = -1.34
+      animation.play()
+    }
+    sequence[1].finished.then(finish, finish)
   }
-  sound.hidden = !audible
-  sound.onclick = () => {
+  get('#keycap').onclick = launch
+  get('[data-object=keys]').onclick = launch
+  get('#exit-typing').onclick = () => close()
+  dialog.oncancel = (e) => {
+    e.preventDefault()
+    close()
+  }
+  dial.hidden = !audible
+  dial.onclick = () => {
     audible = !audible
-    sound.setAttribute('aria-pressed', audible)
-    sound.textContent = audible ? 'Key sounds on' : 'Key sounds off'
+    dial.setAttribute('aria-pressed', audible)
+    dial.title = audible ? 'Mute keyboard' : 'Unmute keyboard'
     if (audible) keystroke('a')
-    board.focus({ preventScroll: true })
+    engage()
   }
-  function shiftedKey(key) {
-    return digits.includes(key)
-      ? symbols[digits.indexOf(key)]
-      : key === ','
-        ? '?'
-        : key === '.'
-          ? '!'
-          : key.toUpperCase()
+  voice.onended = () => pip.talk(0)
+  voice.onplaying = () => pip.talk((voice.duration || 12) * 1000)
+  function say() {
+    if (!spoken) return
+    voice.src = '/voice/' + reply.clip + '.mp3'
+    voice.play().catch((e) => {
+      if (e.name === 'AbortError') return
+      spoken = false
+      speak.setAttribute('aria-pressed', false)
+      speak.querySelector('span').textContent = 'Retry voice'
+    })
+  }
+  speak.onclick = () => {
+    spoken = !spoken
+    speak.setAttribute('aria-pressed', spoken)
+    speak.querySelector('span').textContent = spoken ? 'Voice on' : 'Read aloud'
+    if (spoken) say()
+    else {
+      voice.pause()
+      pip.talk(0)
+    }
+    engage()
+  }
+  function show(result) {
+    reply = result
+    response.textContent = result.text
+    response.scrollTop = 0
+    suggestions.replaceChildren()
+    const links = {
+      'Email Karm': 'mailto:' + profile.email,
+      GitHub: profile.github,
+      LinkedIn: get('#linkedin').href,
+      Source: projects[result.project]?.source,
+    }
+    for (const choice of result.choices) {
+      const option = document.createElement(links[choice] ? 'a' : 'button')
+      option.textContent = choice
+      if (links[choice]) {
+        option.href = links[choice]
+        option.target = '_blank'
+        option.rel = 'noopener'
+        option.append(get('#github svg').cloneNode(true))
+      } else if (choice.startsWith('Load ')) {
+        option.className = 'load'
+        option.onclick = () => close(result.project)
+      } else option.onclick = () => ask(choice)
+      suggestions.append(option)
+    }
+  }
+  function ask(question) {
+    if (closing || !question.trim()) return
+    clearTimeout(waitReply)
+    input.value = ''
+    engage()
+    pip.hit()
+    voice.pause()
+    response.textContent = 'Thinking…'
+    suggestions.replaceChildren()
+    const answer = agent.answer(question.trim())
+    waitReply = setTimeout(
+      () => {
+        show(answer)
+        if (!reduced.matches)
+          response.animate(
+            [
+              { opacity: 0, transform: 'translateY(6px)' },
+              { opacity: 1, transform: 'none' },
+            ],
+            { duration: 240 },
+          )
+        pip.talk(1250)
+        say()
+      },
+      reduced.matches ? 0 : 260,
+    )
+  }
+  get('#ask').onsubmit = (e) => {
+    e.preventDefault()
+    ask(input.value)
+  }
+  function upper(key) {
+    return digits.includes(key) ? symbols[digits.indexOf(key)] : key.toUpperCase()
   }
   function shift(value) {
     shifted = value
     buttons.get('Shift').setAttribute('aria-pressed', value)
     for (const [key, button] of buttons)
-      if (key.length === 1 && key !== ' ') button.textContent = value ? shiftedKey(key) : key.toUpperCase()
+      if (digits.includes(key)) button.firstChild.textContent = value ? upper(key) : key
   }
-  function input(key, physical = false) {
-    const base = symbols.includes(key)
-      ? digits[symbols.indexOf(key)]
-      : key === '?'
-        ? ','
-        : key.length === 1
-          ? key.toLowerCase()
-          : key
-    const btn = buttons.get(base)
-    if (btn) {
-      clearTimeout(btn.timer)
-      btn.classList.add('pressed')
-      btn.timer = setTimeout(() => btn.classList.remove('pressed'), 108)
+  function strike(key) {
+    const base = key.length === 1 ? key.toLowerCase() : key
+    const button = buttons.get(base) || buttons.get(digits[symbols.indexOf(key)])
+    if (button) {
+      clearTimeout(button.timer)
+      button.classList.add('pressed')
+      button.timer = setTimeout(() => button.classList.remove('pressed'), 115)
+      if (!reduced.matches) {
+        tray.style.setProperty('--strike', button.offsetLeft + button.offsetWidth / 2 + 'px')
+        for (const near of [button.previousElementSibling, button.nextElementSibling])
+          near?.animate([{ filter: 'brightness(1.3)' }, { filter: 'none' }], { duration: 450 })
+      }
     }
-    if (audible) {
-      keystroke(key)
-      setTimeout(
-        () => {
-          if (audible && dialog.open) keystroke(key, true)
-        },
-        58 + Math.random() * 25,
-      )
-    }
+    pip.hit()
+    if (!audible) return
+    keystroke(key)
+    setTimeout(
+      () => {
+        if (audible && dialog.open) keystroke(key, true)
+      },
+      62 + Math.random() * 27,
+    )
+  }
+  function type(key) {
+    if (closing) return
+    strike(key)
+    if (key === 'Esc') return close()
+    engage()
+    const a = input.selectionStart,
+      b = input.selectionEnd
     if (key === 'Shift') return shift(!shifted)
-    if (key === 'Clear') typing = ''
-    else if (key === 'Backspace') typing = typing.slice(0, -1)
-    else
-      typing = (typing + (key === 'Enter' ? '\n' : shifted && !physical ? shiftedKey(key) : key)).slice(-512)
+    if (key === 'Enter') ask(input.value)
+    else if (key === 'Clear') input.value = ''
+    else if (key === 'Backspace') input.setRangeText('', a === b ? Math.max(0, a - 1) : a, b, 'end')
+    else if (key.startsWith('Arrow')) {
+      const i = key === 'ArrowLeft' ? Math.max(0, a - 1) : Math.min(input.value.length, b + 1)
+      input.setSelectionRange(i, i)
+    } else if (input.value.length - (b - a) < input.maxLength)
+      input.setRangeText(shifted ? upper(key) : key, a, b, 'end')
     if (shifted) shift(false)
-    machine.type(typing)
-    transcript.textContent = typing
+    if (input.selectionEnd === input.value.length) input.scrollLeft = input.scrollWidth
   }
-  const board = dialog.querySelector('#key-rows')
-  board.tabIndex = -1
   for (const layout of keys) {
     const row = document.createElement('div')
     board.append(row)
     for (const key of layout) {
       const button = document.createElement('button')
-      button.dataset.key = names[key] || key
-      if (names[key]) button.setAttribute('aria-label', names[key])
-      button.textContent = glyphs[key] || key
+      const label = names[key] || key
+      button.dataset.key = label
+      button.setAttribute('aria-label', label)
+      const legend = document.createElement('span')
+      legend.textContent = glyphs[key] || key.toUpperCase()
+      button.append(legend)
+      if (digits.includes(key)) button.dataset.alt = upper(key)
       button.onpointerdown = (e) => {
         if (e.button === 0) {
           e.preventDefault()
-          board.focus({ preventScroll: true })
-          input(key)
+          type(key)
         }
       }
       button.onclick = (e) => {
-        if (!e.detail) input(key)
+        if (!e.detail) type(key)
       }
       buttons.set(key, button)
       row.append(button)
@@ -114,16 +284,22 @@ export function initKeyboard(machine, pause) {
   }
   shift(false)
   dialog.onkeydown = (e) => {
-    if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return
+    if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing || closing) return
     if (e.key === 'Shift') {
-      if (!e.repeat) shift(true)
+      shift(true)
       return
     }
-    if (e.target.matches('button:focus-visible') && (e.key === 'Enter' || e.key === ' ')) return
-    if (e.key.length === 1 || ['Backspace', 'Enter', 'Delete'].includes(e.key)) {
+    if (e.target !== input && e.target.matches('a,button') && [' ', 'Enter'].includes(e.key)) return
+    if (e.key === 'Delete') {
       e.preventDefault()
-      board.focus({ preventScroll: true })
-      input(e.key === 'Delete' ? 'Clear' : e.key, true)
+      type('Clear')
+      return
+    }
+    if (e.key.length === 1 || ['Backspace', 'Enter', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+      if (e.target !== input) {
+        e.preventDefault()
+        type(e.key)
+      } else strike(e.key)
     }
   }
   dialog.onkeyup = (e) => {

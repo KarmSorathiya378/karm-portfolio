@@ -1,4 +1,4 @@
-import { showDisc, showTyping } from './monitor.js'
+import { showDisc } from './monitor.js'
 import { chime } from './sound.js'
 import { clamp, mix, pose, smooth } from './pose.js'
 
@@ -16,9 +16,25 @@ export function initMachine(reduced, travel, spill, choose) {
   const parts = Object.fromEntries(
     [...document.querySelectorAll('.prop')].map((button) => [button.dataset.object, button]),
   )
+  const power = document.querySelector('#power')
+  let awake = true
+  let switched = -Infinity,
+    lastBrightness = 1
+  function setPower(next) {
+    awake = next
+    changed = true
+    switched = performance.now()
+    power.setAttribute('aria-label', awake ? 'Turn TV off' : 'Turn TV on')
+    power.classList.toggle('asleep', !awake)
+    power.title = power.getAttribute('aria-label')
+  }
+  power.onclick = () => {
+    setPower(!awake)
+    chime(awake ? 3 : 0)
+  }
   let focus = ''
   function anchor(name, x, y) {
-    const control = parts[name]
+    const control = name === 'power' ? power : parts[name]
     if (!control) return
     control.style.left = x * 100 + '%'
     control.style.top = y * 100 + '%'
@@ -28,6 +44,10 @@ export function initMachine(reduced, travel, spill, choose) {
     }
   }
   function defaultAnchors() {
+    const powerXY = [[0.3817, 0.5162], null, [0.32255, 0.61198], [0.40985, 0.5639], [0.25881, 0.58776]][
+      current
+    ]
+    if (powerXY) anchor('power', ...powerXY)
     const about = current === 3
     anchor('sound', about ? 0.646 : 0.715, about ? 0.367 : 0.434)
     anchor('mug', about ? 0.796 : 0.697, about ? 0.52 : 0.63)
@@ -78,6 +98,7 @@ export function initMachine(reduced, travel, spill, choose) {
   }
   phases.forEach((btn, i) => (btn.onclick = () => setStep(i)))
   function playback(next) {
+    if (next && !awake) setPower(true)
     play = next
     changed = true
     if (!play) {
@@ -113,7 +134,7 @@ export function initMachine(reduced, travel, spill, choose) {
 
   function spin() {
     if (current === 2) {
-      choose(Math.max(0, preview))
+      choose(preview)
       return
     }
     if (current === 3) {
@@ -208,6 +229,7 @@ export function initMachine(reduced, travel, spill, choose) {
     position = p
     if (nearest !== current) {
       spinGoal = Math.round(spinGoal / tau) * tau
+      if (!awake) setPower(true)
       current = nearest
       if (current !== 2) preview = -1
       focus = ''
@@ -243,12 +265,13 @@ export function initMachine(reduced, travel, spill, choose) {
       ')'
     const desk = (current === 0 || current === 3) && Math.abs(p - current) < 0.14
     objects.hidden = !desk
+    power.hidden = !!play || current === 1 || Math.abs(p - nearest) > 0.065
     turn.classList.toggle('player', current === 2)
     turn.classList.toggle('screen', desk)
     const action = [
       'Go inside the computer',
       'Next step in the design process',
-      'Play Marshell',
+      'Insert selected disc',
       'Next sketch',
       'Spin the computer',
     ][current]
@@ -265,38 +288,19 @@ export function initMachine(reduced, travel, spill, choose) {
     changed = true
   }
 
-  let typed = null
-  function type(value) {
-    typed = value
-    changed = true
-    if (typed === null) {
-      fallback.hidden = true
-      arrange(position, current, 0, current)
-    }
-  }
   function update(t, dt, dirty) {
-    if (typed !== null) {
-      if (!dirty && !changed) return
-      changed = false
-      machine.style.transform = 'translate3d(calc(50vw - 50%),calc(36svh - 50%),0)'
-      if (render) {
-        render({ mode: 'typing', typed, yaw: 0, pitch: 0, roll: 0 })
-        poster.hidden = true
-        showed = true
-        fallback.hidden = true
-      } else {
-        if (poster.getAttribute('src') !== '/bot/type.webp') poster.src = '/bot/type.webp'
-        fallback.hidden = false
-        showTyping(fallback.getContext('2d'), typed)
-      }
-      return
-    }
+    const since = performance.now() - switched
+    const press = reduced.matches ? 1 : clamp(since / 335)
+    const brightness = awake ? smooth(press) : 1 - smooth(press)
+    if (press < 1 || lastBrightness !== brightness) changed = true
+    lastBrightness = brightness
+    power.style.visibility = Math.abs(Math.sin(state.spin / 2)) > 0.15 ? 'hidden' : ''
     if (play?.stage === 2 && !dirty && !changed) return
     const turning = Math.abs(step - phase) > 0.002
     if (!turning || reduced.matches) phase = step
     else phase += (step - phase) * (1 - Math.exp(-dt / 206))
     const moving = Math.abs(state.spin - spinGoal) > 0.001
-    const playing = current === 3 || turning || play || (current === 0 && !!focus)
+    const playing = (current === 3 && awake) || turning || play || (current === 0 && !!focus)
     const blink = reduced.matches ? 1 : Math.max(0.08, clamp(Math.abs((t % 4.9) - 4.2) * 9))
     const x = Math.round(pointerX * 34)
     const y = Math.round(pointerY * 22)
@@ -332,6 +336,8 @@ export function initMachine(reduced, travel, spill, choose) {
       render({
         ...state,
         t,
+        brightness,
+        depressed: Math.sin(Math.PI * clamp(press * 2)),
         play,
         preview,
         step,
@@ -356,13 +362,16 @@ export function initMachine(reduced, travel, spill, choose) {
       const frame = 'turn' + state.frame
       const transition = frames.get(frame)
       const tipFrame = Math.round((state.pour || 0) * 4)
-      const file = tipFrame
-        ? (current === 3 ? 'spill' : 'pour') + tipFrame
-        : transition?.naturalWidth
-          ? frame
-          : i
-            ? 'spin' + i
-            : ['hello', 'phase' + step, 'player', 'sketch' + sketch, 'mail'][current]
+      const file =
+        !awake && !power.hidden
+          ? 'off' + current
+          : tipFrame
+            ? (current === 3 ? 'spill' : 'pour') + tipFrame
+            : transition?.naturalWidth
+              ? frame
+              : i
+                ? 'spin' + i
+                : ['hello', 'phase' + step, 'player', 'sketch' + sketch, 'mail'][current]
       const path = '/bot/' + file + '.webp'
       if (poster.getAttribute('src') !== path) poster.src = path
       fallback.hidden = file !== 'player'
@@ -399,5 +408,5 @@ export function initMachine(reduced, travel, spill, choose) {
       }
     }
   }
-  return { arrange, update, tip, ready, type, playback, preview: previewDisc }
+  return { arrange, update, tip, ready, playback, preview: previewDisc }
 }
