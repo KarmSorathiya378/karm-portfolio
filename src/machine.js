@@ -1,16 +1,60 @@
 import { chime } from './sound.js'
+import { clamp, mix, pose, smooth } from './pose.js'
 
 const compact = matchMedia('(max-aspect-ratio:9/10), (max-width:740px) and (orientation:portrait)')
-const clamp = (n) => Math.min(1, Math.max(0, n))
 const tau = Math.PI * 2
-const mix = (a, b, t) => a + (b - a) * t
 
-export function initMachine(reduced) {
+export function initMachine(reduced, travel, spill, transmit) {
   const machine = document.querySelector('#machine')
   const canvas = document.querySelector('#computer')
   const poster = document.querySelector('#poster')
   const turn = document.querySelector('#turn')
-  const hint = document.querySelector('.hint')
+  const objects = document.querySelector('.objects')
+
+  const sound = document.querySelector('#sound')
+  const parts = Object.fromEntries(
+    [...document.querySelectorAll('.prop')].map((button) => [button.dataset.object, button]),
+  )
+  let focus = ''
+  function anchor(name, x, y) {
+    const control = parts[name]
+    if (!control) return
+    control.style.left = x * 100 + '%'
+    control.style.top = y * 100 + '%'
+    if (name === 'mug') {
+      objects.style.setProperty('--cup-x', x * 100 + '%')
+      objects.style.setProperty('--cup-y', y * 100 + '%')
+    }
+  }
+  function defaultAnchors() {
+    const about = current === 3
+    anchor('sound', about ? 0.646 : 0.715, about ? 0.367 : 0.434)
+    anchor('mug', about ? 0.796 : 0.697, about ? 0.52 : 0.63)
+    anchor('plant', about ? 0.255 : 0.235, about ? 0.52 : 0.42)
+    anchor('keys', about ? 0.55 : 0.41, about ? 0.602 : 0.59)
+  }
+  function propLabel(name, label) {
+    parts[name].setAttribute('aria-label', label)
+    parts[name].firstElementChild.textContent = label
+  }
+  function labelMusic() {
+    propLabel('sound', sound.getAttribute('aria-pressed') === 'true' ? 'Pause music' : 'Play music')
+  }
+  new MutationObserver(labelMusic).observe(sound, { attributes: true, attributeFilter: ['aria-pressed'] })
+  for (const [name, button] of Object.entries(parts)) {
+    button.addEventListener('pointerenter', () => {
+      focus = name
+      changed = true
+    })
+    button.addEventListener('pointerleave', () => {
+      focus = ''
+      changed = true
+    })
+  }
+  parts.sound.onclick = () => sound.click()
+  parts.plant.onclick = () => (current === 3 ? chooseSketch(2) : travel(3))
+  parts.keys.onclick = () => (current === 3 ? chooseSketch(sketch === 1 ? 0 : 1) : travel(1))
+  parts.mug.onclick = () => spill(parts.mug)
   const shadow = document.querySelector('.shadow')
   const send = document.querySelector('#send')
   const buttons = [...document.querySelectorAll('#sketches button')]
@@ -45,7 +89,8 @@ export function initMachine(reduced) {
     changed = true
     actionStart = performance.now()
     chime(2)
-    send.querySelector('span').textContent = 'Click received!'
+    transmit()
+    send.querySelector('span').textContent = 'Signal received!'
     if (!reduced.matches) {
       send.animate([{ transform: 'scale(.92)' }, { transform: 'scale(1.04)' }, { transform: 'scale(1)' }], {
         duration: 400,
@@ -54,7 +99,7 @@ export function initMachine(reduced) {
     timeout = setTimeout(() => {
       sent = false
       changed = true
-      send.querySelector('span').textContent = 'Try again'
+      send.querySelector('span').textContent = 'Send again'
     }, 2050)
   }
 
@@ -69,6 +114,10 @@ export function initMachine(reduced) {
     }
     if (current === 1) {
       send.click()
+      return
+    }
+    if (current === 0) {
+      travel(1)
       return
     }
     chime(3)
@@ -100,7 +149,7 @@ export function initMachine(reduced) {
   }
   function release(event) {
     if (!dragging || dragging.id !== event.pointerId) return
-    if (dragging.moved && !reduced.matches) spinGoal = Math.round(spinGoal / tau) * tau
+    if (dragging.moved) spinGoal = Math.round(spinGoal / tau) * tau
     else if (!dragging.moved && event.type === 'pointerup') spin()
     dragging = null
   }
@@ -120,6 +169,11 @@ export function initMachine(reduced) {
       frames.set(file, frame)
     }
     for (const pose of ['story', 'done', 'sketch0', 'sketch1', 'sketch2', 'mail']) preload(pose)
+    if (!reduced.matches)
+      for (let i = 1; i < 5; i++) {
+        preload('pour' + i)
+        preload('spill' + i)
+      }
     if (!reduced.matches) for (let i = 1; i < 32; i++) if (i % 8) preload('turn' + i)
     for (let i = 1; i < 16; i++) preload('spin' + i)
   }
@@ -150,20 +204,23 @@ export function initMachine(reduced) {
     if (nearest !== current) {
       spinGoal = Math.round(spinGoal / tau) * tau
       current = nearest
+      focus = ''
+      if (current === 0 || current === 3) {
+        propLabel('plant', current === 3 ? 'Play Bloom' : 'My sketches')
+        propLabel('keys', current === 3 ? 'Orbit / Waves' : 'Look inside')
+      }
     }
     state.frame = Math.round(p * 8)
-    const cross = Math.sin(Math.abs(p - nearest) * Math.PI)
-    const distance = Math.abs(p - 2)
-    state.eject = clamp((0.68 - distance) / 0.61)
-    const apart = clamp(p <= 1 ? p : 1 - (p - 1) * 3.13)
-    const open = apart * apart * (3 - 2 * apart)
-    const largeScreen = innerWidth > 1900
-    const offset = largeScreen ? Math.min(0.22, 440 / innerWidth) : 0.22
+    Object.assign(state, pose(p))
+    const offset = Math.min(0.215, 420 / innerWidth)
+    const progress = p < 1 ? smooth((p - 0.025) / 0.85) : blend
     const stageX = [0.5 + offset, 0.5 - offset, 0.5 + offset, 0.5 - offset, 0.5 + offset]
-    const stageY = [0.685, 0.704, 0.667, 0.698, 0.67]
-    const x = compact.matches ? 0.5 : mix(stageX[left], stageX[left + 1], blend)
-    const y = compact.matches ? mix(stageY[left], stageY[left + 1], blend) : 0.5
-    const zoom = 1 + cross * 0.09
+    const stageY = [0.695, 0.704, 0.663, 0.674, 0.67]
+    const dive = state.dive
+    const x = compact.matches ? 0.5 : mix(mix(stageX[left], stageX[left + 1], progress), 0.5, dive)
+    const y = mix(compact.matches ? mix(stageY[left], stageY[left + 1], blend) : 0.5, 0.5, dive)
+    const zoom =
+      1 + Math.pow(dive, 3) * (compact.matches ? 3.5 : 4.1) + Math.sin(Math.abs(p - nearest) * Math.PI) * 0.06
     machine.style.transform =
       'translate3d(calc(' +
       x * innerWidth +
@@ -172,31 +229,35 @@ export function initMachine(reduced) {
       'px - 50%),0) scale(' +
       zoom +
       ')'
+    const desk = (current === 0 || current === 3) && Math.abs(p - current) < 0.14
+    objects.hidden = !desk
     turn.classList.toggle('disk', current === 2)
-    const action =
-      current === 2
-        ? 'Open Marshell'
-        : current === 1
-          ? 'Try the button'
-          : current === 3
-            ? 'Next sketch'
-            : 'Spin the computer'
+    turn.classList.toggle('screen', desk)
+    const action = [
+      'Go inside the computer',
+      'Send a signal',
+      'Open Marshell',
+      'Next sketch',
+      'Spin the computer',
+    ][current]
     turn.setAttribute('aria-label', action)
-    turn.title = current > 0 && current < 4 ? action : 'Drag to rotate or click to spin'
-    hint.style.opacity = clamp(1 - p * 5)
-    shadow.style.opacity = 0.62 - 0.4 * open
-    shadow.style.visibility = current === 2 ? 'hidden' : 'visible'
-    state.apart = open
-    state.yaw = mix([-0.58, 0.85, 0, 0.46, -0.58][left], [0.85, 0, 0.46, -0.58][left], blend)
-    state.pitch = mix([0.22, 0.29, 0, 0.15, 0.22][left], [0.29, 0, 0.15, 0.22][left], blend)
-    state.roll = mix([-0.095, -0.07, 0, 0.06, -0.095][left], [-0.07, 0, 0.06, -0.095][left], blend)
+    turn.setAttribute('aria-description', current === 2 ? 'Show project details' : 'Drag sideways to rotate')
+    shadow.style.opacity = 0.59 - 0.34 * state.apart
+    shadow.style.visibility = current === 2 || dive > 0.06 ? 'hidden' : 'visible'
+    shadow.classList.toggle('on-desk', desk)
+    if (!render) defaultAnchors()
+  }
+
+  function tip(value) {
+    state.pour = value
+    changed = true
   }
 
   function update(t, dt, dirty) {
     const target = Number(current === 2 && inside && !reduced.matches)
     const floating = hover > 0.001 || target > 0
     const moving = Math.abs(state.spin - spinGoal) > 0.001
-    const playing = current === 3 || sent || floating
+    const playing = current === 3 || sent || floating || (current === 0 && !!focus)
     const blink = reduced.matches ? 1 : Math.max(0.08, clamp(Math.abs((t % 4.9) - 4.2) * 9))
     const x = Math.round(pointerX * 34)
     const y = Math.round(pointerY * 22)
@@ -223,13 +284,21 @@ export function initMachine(reduced) {
     const elapsed = (performance.now() - actionStart) / 1000
     const pulse = sent && !reduced.matches ? Math.sin(Math.min(1, elapsed * 1.8) * Math.PI) : 0
     state.mode = ['face', sent ? 'done' : 'story', 'work', sketch, 'mail'][current]
+    if (current === 0 || current === 3) {
+      const angle = Math.abs(Math.sin(state.spin / 2))
+      objects.style.visibility = angle > 0.14 || state.dive > 0.035 ? 'hidden' : 'visible'
+    }
     if (render) {
+      const tracking = (1 - state.dive) * (state.furniture > 0.5 ? 0.72 : 1)
       render({
         ...state,
         t,
         hover,
-        yaw: state.yaw + x * 0.0027,
-        pitch: state.pitch + y * 0.003,
+        focus: reduced.matches ? '' : focus,
+        sway: reduced.matches ? 0 : 1,
+        anchor,
+        yaw: state.yaw + x * 0.0027 * tracking,
+        pitch: state.pitch + y * 0.003 * tracking,
         apart: state.apart * (1 - 0.24 * pulse),
       })
       if (!showed) {
@@ -240,14 +309,17 @@ export function initMachine(reduced) {
       const i = ((Math.round((state.spin * 16) / tau) % 16) + 16) % 16
       const frame = 'turn' + state.frame
       const transition = frames.get(frame)
-      const file = transition?.naturalWidth
-        ? frame
-        : i
-          ? 'spin' + i
-          : ['hello', state.mode, 'disk', 'sketch' + sketch, 'mail'][current]
+      const tipFrame = Math.round((state.pour || 0) * 4)
+      const file = tipFrame
+        ? (current === 3 ? 'spill' : 'pour') + tipFrame
+        : transition?.naturalWidth
+          ? frame
+          : i
+            ? 'spin' + i
+            : ['hello', state.mode, 'disk', 'sketch' + sketch, 'mail'][current]
       const path = '/bot/' + file + '.webp'
       if (poster.getAttribute('src') !== path) poster.src = path
     }
   }
-  return { arrange, update }
+  return { arrange, update, tip }
 }

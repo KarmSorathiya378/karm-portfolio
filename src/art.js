@@ -137,7 +137,7 @@ export function paint(canvas, image, time, fold) {
     texture.width = w
     texture.height = h
   }
-  const scale = Math.min(w / image.width, h / image.height)
+  const scale = 0.88 * Math.min(w / image.width, h / image.height)
   const width = image.width * scale
   const height = image.height * scale
   ctx.clearRect(0, 0, w, h)

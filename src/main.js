@@ -1,3 +1,4 @@
+import { initJourney } from './journey.js'
 import { profile } from './content.js'
 import { initProjects } from './projects.js'
 import { initAudio, chime } from './sound.js'
@@ -11,14 +12,30 @@ const links = [...document.querySelectorAll('nav a')]
 const markers = [...document.querySelectorAll('.steps a')]
 const explore = get('.explore')
 const viewer = get('#project')
-const machine = initMachine(reduced)
+const journey = initJourney(reduced)
+const machine = initMachine(reduced, navigate, tipCup, journey.transmit)
+function tipCup(button) {
+  if (journey.busy()) return
+  transition = null
+  clearTimeout(settleTimer)
+  journey.spill(button, machine, () => {
+    clearTimeout(settleTimer)
+    transition = null
+    position = 2
+    compose(position)
+    destination = 2
+    window.scrollTo({ top: chapters[2].offsetTop, behavior: 'instant' })
+    dirty = true
+    settle()
+  })
+}
 const projects = initProjects(reduced)
 const root = document.documentElement
 const colors = [
-  [247, 245, 239],
-  [194, 198, 251],
-  [26, 26, 25],
-  [255, 221, 166],
+  [224, 219, 252],
+  [25, 15, 64],
+  [20, 16, 36],
+  [255, 210, 146],
   [255, 104, 48],
 ]
 const labels = ['Scroll to explore', 'Selected work', 'About me', 'Get in touch', 'Back to top']
@@ -50,6 +67,7 @@ get('#copy-email').onclick = async () => {
 function enter(index) {
   if (active >= 0) chime(index)
   active = index
+  if (index === 2) projects.prepare()
   chapters.forEach((section, i) => {
     section.classList.toggle('active', i === index)
     section.inert = i !== index
@@ -63,7 +81,7 @@ function enter(index) {
   explore.hash = chapters[(index + 1) % chapters.length].id
   explore.classList.toggle('top', index === chapters.length - 1)
   get('#explore-label').textContent = labels[index]
-  root.style.setProperty('--fg', index === 2 ? 'var(--paper)' : 'var(--ink)')
+  root.style.setProperty('--fg', [1, 2].includes(index) ? 'var(--paper)' : 'var(--ink)')
   root.style.setProperty('--accent', index === 4 ? 'var(--paper)' : 'var(--orange)')
   const meta = get('meta[name="theme-color"]')
   meta.content = 'rgb(' + colors[index].join(',') + ')'
@@ -81,9 +99,13 @@ function compose(progress) {
   const blend = smooth((progress - left - 0.18) / 0.64)
   const color = colors[left].map((start, i) => Math.round(start + (colors[left + 1][i] - start) * blend))
   root.style.setProperty('--bg', 'rgb(' + color.join(',') + ')')
+  root.style.setProperty('--day', 1 - smooth((progress - 0.12) / 0.38))
   frames.forEach((frame, i) => {
     const offset = i - progress
-    const alpha = 1 - smooth((Math.abs(offset) - 0.16) / 0.36)
+    const alpha =
+      i < 2 && progress < 1
+        ? 1 - smooth((Math.abs(offset) - 0.035) / 0.245)
+        : 1 - smooth((Math.abs(offset) - 0.12) / 0.347)
     frame.style.visibility = alpha > 0.001 ? 'visible' : 'hidden'
     frame.style.opacity = alpha
     if (alpha > 0) frame.style.transform = 'translateY(' + offset * 46 + 'svh)'
@@ -94,7 +116,10 @@ function compose(progress) {
 function measure() {
   const previousHeight = height
   height = chapters[0].offsetHeight
-  if (active >= 0 && previousHeight !== height) window.scrollTo(0, chapters[destination ?? active].offsetTop)
+  if (active >= 0 && previousHeight !== height) {
+    transition = null
+    window.scrollTo(0, chapters[destination ?? active].offsetTop)
+  }
   dirty = true
 }
 window.addEventListener('resize', measure)
@@ -106,21 +131,41 @@ window.addEventListener('scroll', () => (dirty = true), { passive: true })
 let settleTimer
 let touching = false
 let destination = null
+let transition = null
 function navigate(index) {
-  if (!chapters[index]) return
+  if (!chapters[index] || journey.busy()) return
   clearTimeout(settleTimer)
   destination = index
-  window.scrollTo({ top: chapters[index].offsetTop, behavior: reduced.matches ? 'instant' : 'smooth' })
+  const top = chapters[index].offsetTop
+  const distance = Math.abs(scrollY - top) / height
+  if (reduced.matches || distance < 0.01) {
+    transition = null
+    window.scrollTo({ top, behavior: 'instant' })
+    settle()
+    return
+  }
+  transition = {
+    start: performance.now(),
+    from: scrollY,
+    top,
+    duration: Math.min(1600, (Math.min(index, active) === 0 ? 1350 : 990) * Math.sqrt(distance)),
+  }
 }
 for (const link of document.querySelectorAll('a[href^="#"]')) {
   link.addEventListener('click', (event) => {
     if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
     event.preventDefault()
-    navigate(chapters.indexOf(get(link.hash)))
+    if (active === 0 && link.hash === '#work' && !get('.objects').hidden) tipCup(get('[data-object="mug"]'))
+    else navigate(chapters.indexOf(get(link.hash)))
   })
 }
 window.addEventListener('keydown', (event) => {
   if (viewer.open || event.metaKey || event.ctrlKey || event.altKey) return
+  if (journey.busy()) {
+    if (['Enter', ' ', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(event.key))
+      event.preventDefault()
+    return
+  }
   if (event.key === 'Home' || event.key === 'End') {
     event.preventDefault()
     navigate(event.key === 'Home' ? 0 : chapters.length - 1)
@@ -136,6 +181,7 @@ let startIndex = 0
 window.addEventListener(
   'touchstart',
   () => {
+    transition = null
     touching = true
     destination = null
     startIndex = active
@@ -145,7 +191,7 @@ window.addEventListener(
 )
 function settle() {
   clearTimeout(settleTimer)
-  if (viewer.open || touching) return
+  if (viewer.open || touching || transition) return
   settleTimer = setTimeout(() => {
     const location = Math.max(0, Math.min(chapters.length - 1, scrollY / height))
     const nearest = Math.round(location)
@@ -178,13 +224,18 @@ window.addEventListener('touchcancel', () => (touching = false))
 window.addEventListener('scroll', settle, { passive: true })
 window.addEventListener(
   'wheel',
-  () => {
+  (event) => {
+    if (journey.busy()) {
+      event.preventDefault()
+      return
+    }
+    transition = null
     if (destination !== null) {
       destination = null
       startIndex = active
     }
   },
-  { passive: true },
+  { passive: false },
 )
 
 function tick(ms) {
@@ -192,6 +243,18 @@ function tick(ms) {
   const dt = Math.min(100, ms - last)
   if (dt < 14 && !dirty) return
   last = ms
+  if (transition) {
+    const progress = Math.min(1, Math.max(0, (ms - transition.start) / transition.duration))
+    window.scrollTo({
+      top: transition.from + (transition.top - transition.from) * smooth(progress),
+      behavior: 'instant',
+    })
+    if (progress === 1) {
+      transition = null
+      settle()
+    }
+    dirty = true
+  }
   const raw = Math.min(chapters.length - 1, Math.max(0, scrollY / height))
   const moving = position !== raw
   if (reduced.matches || position === undefined || Math.abs(position - raw) < 0.0005) position = raw
@@ -199,7 +262,10 @@ function tick(ms) {
   if (moving || dirty) compose(reduced.matches ? Math.round(position) : position)
   const t = reduced.matches ? 0 : ms / 1000
   if (viewer.open) projects.draw(t, dirty)
-  if (!viewer.open) machine.update(t, dt, dirty || moving)
+  if (!viewer.open) {
+    journey.draw(ms, reduced.matches ? Math.round(position) : position, dirty)
+    machine.update(t, dt, dirty || moving)
+  }
   dirty = false
 }
 tick(performance.now())

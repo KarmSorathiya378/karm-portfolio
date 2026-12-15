@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#f7f5ef" />
+    <meta name="theme-color" content="#e0dbfc" />
     <meta
       name="description"
       content="Karm Sorathiya’s interactive portfolio of UI design, full-stack development, and experiments with code."
@@ -33,7 +33,10 @@
         />
       </symbol>
     </svg>
-    <div class="paper" aria-hidden="true"></div>
+    <div class="paper" aria-hidden="true">
+      <div class="aurora"></div>
+      <canvas id="sky"></canvas>
+    </div>
     <header>
       <a class="mark" href="#home" aria-label="Karm Sorathiya, home">
         <svg viewBox="0 0 87 48" aria-hidden="true">
@@ -64,15 +67,25 @@
       <section id="home" aria-labelledby="identity">
         <div class="stage">
           <div class="copy">
+            <div class="greeting">
+              Hey, I’m<svg viewBox="0 0 36 34" aria-hidden="true">
+                <path
+                  d="M5 20 8 4m4 20L26 8m-7 20 13-4"
+                  stroke="currentColor"
+                  stroke-width="3.6"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </div>
             <h1 id="identity">
               Karm<svg class="asterisk" aria-hidden="true"><use href="#spark" /></svg><br />Sorathiya<span
                 class="period"
                 >.</span
               >
             </h1>
-            <p>I design interfaces and build the systems behind them.</p>
-            <a href="#work" class="action"
-              >View my work <svg class="diagonal"><use href="#arrow" /></svg
+            <p>I design what you see and build what makes it work.</p>
+            <a href="#inside" class="action"
+              >Take a look inside <svg class="diagonal"><use href="#arrow" /></svg
             ></a>
           </div>
         </div>
@@ -80,12 +93,13 @@
       <section id="inside" aria-labelledby="process">
         <div class="stage reverse">
           <div class="copy">
-            <h2 id="process">One click.<br />Two sides.</h2>
+            <h2 id="process">Inside<br />one click.</h2>
             <p>
-              I design how a button feels, then write the code that takes your click to the server and back.
+              I shape the interface, then write the code behind it. Send a signal through the board to see
+              both sides at work.
             </p>
             <button id="send" class="action">
-              <span>Try the button</span><svg><use href="#arrow" /></svg>
+              <span>Send a signal</span><svg><use href="#arrow" /></svg>
             </button>
           </div>
         </div>
@@ -111,7 +125,9 @@
               <svg><use href="#spark" /></svg> About me
             </div>
             <h2 id="about-title">After hours.</h2>
-            <p>I’m Karm. Sometimes I use code as a sketchbook. Pick a drawing to play on my screen.</p>
+            <p>
+              I keep a little sketchbook in code. Tap the keys, the flower or the screen to play with light.
+            </p>
             <div id="sketches" role="group" aria-label="Play a sketch">
               <button aria-pressed="true">Waves</button>
               <button aria-pressed="false">Orbit</button>
@@ -148,20 +164,35 @@
         <img id="poster" alt="" src="/bot/hello.webp" fetchpriority="high" />
         <canvas id="computer" aria-hidden="true"></canvas>
       </div>
-      <button id="turn" aria-label="Spin the computer" title="Drag to rotate or click to spin"></button>
-      <span class="hint" aria-hidden="true">
-        <svg
-          viewBox="0 0 79 55"
-          stroke="currentColor"
-          stroke-width="2.2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          fill="none"
-        >
-          <path d="M4 50c37 2 52-10 48-20-4-9-16-2-10 3 9 8 30-9 31-29m-10 9 10-9 3 13" /></svg
-        >Drag me
-      </span>
+      <button id="turn" aria-label="Spin the computer"></button>
+      <div class="objects" hidden>
+        <button class="prop" data-object="sound" aria-label="Toggle music"><span>Play music</span></button>
+        <button class="prop" data-object="keys" aria-label="Inside the computer">
+          <span>Look inside</span>
+        </button>
+        <button class="prop" data-object="plant" aria-label="View my sketches">
+          <span>My sketches</span>
+        </button>
+        <button class="prop" data-object="mug" aria-label="Tip the mug to reveal Marshell">
+          <span>Tip for work</span>
+        </button>
+        <div class="hint" aria-hidden="true">
+          <svg
+            viewBox="0 0 80 62"
+            stroke="currentColor"
+            stroke-width="2.5"
+            fill="none"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M76 57C18 54 36 17 52 30S22 59 6 6m-2 17L6 5l17 9" /></svg
+          >Tip me!
+        </div>
+        <div class="notes-air" aria-hidden="true"><b>♪</b><b>♫</b><b>♪</b></div>
+        <div class="steam" aria-hidden="true"><i></i><i></i><i></i></div>
+      </div>
     </div>
+    <canvas id="passage" aria-hidden="true"></canvas>
     <footer>
       <a class="explore" href="#inside">
         <span class="down"
@@ -186,11 +217,22 @@
           <button class="close" aria-label="Close project" autofocus>×</button>
         </div>
         <div class="experiment">
-          <canvas id="piece" role="img"></canvas>
-          <div id="views"></div>
+          <div class="swatch">
+            <canvas id="fabric" aria-hidden="true" hidden></canvas>
+            <canvas id="piece" role="img"></canvas>
+          </div>
+          <div class="controls">
+            <div id="views"></div>
+            <span class="pull" aria-hidden="true"
+              ><svg><use href="#arrow" /></svg> Pull the image</span
+            >
+          </div>
         </div>
         <div class="notes">
           <div>
+            <div class="eyebrow">
+              <svg><use href="#spark" /></svg> Selected work
+            </div>
             <h2 id="detail-title"></h2>
             <p id="medium"></p>
           </div>

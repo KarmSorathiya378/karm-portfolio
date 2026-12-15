@@ -2,6 +2,7 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { drawSketch } from './art.js'
+import { makeDesk } from './desk.js'
 
 // Studio lighting is evaluated in camera space. Multiple soft boxes leave
 // distinct highlights on the curved glass, the plastic and the metal fittings.
@@ -389,6 +390,7 @@ function makeHeadphones(root) {
   cylinder(plug, chrome, 0, 0, 0.506, 0.088, 0.036)
   cylinder(plug, copper, 0, 0, 0.7, 0.048, 0.375)
   for (const z of [0.664, 0.79]) cylinder(plug, black, 0, 0, z, 0.049, 0.022)
+  band.userData.cord = cord
   return band
 }
 
@@ -601,7 +603,12 @@ export function createComputer(canvas) {
   const board = makeBoard(root)
   const phones = makeHeadphones(root)
   const disk = makeDisk(scene)
-  for (const part of [face, rear, board, phones, disk]) batchPart(part)
+  const cord = phones.userData.cord
+  phones.remove(cord)
+  for (const part of [face, rear, board, phones, cord, disk]) batchPart(part)
+  phones.add(cord)
+  const studio = makeDesk(root, { finish, group, mesh, cylinder, box, ring, spark, tube, label, batchPart })
+  const anchorPoint = new T.Vector3()
   const beads = makeBeads(scene)
   let previousWidth = 0
   function draw({
@@ -613,6 +620,12 @@ export function createComputer(canvas) {
     apart = 0,
     eject = 0,
     hover = 0,
+    furniture = 0,
+    pour = 0,
+    focus = '',
+    sway = 0,
+    anchor,
+    dive = 0,
     mode = 'face',
     blink = 1,
     x = 0,
@@ -631,6 +644,17 @@ export function createComputer(canvas) {
     root.scale.setScalar(1 - fly)
     root.position.set(0.005, 0.29 - 1.17 * apart, -fly * 3.65)
     camera.position.z = 12.5 + 4.12 * apart
+    const lift = T.MathUtils.smootherstep(furniture, 0, 1)
+    studio.desk.visible = furniture > 0
+    if (studio.desk.visible) {
+      studio.desk.position.y = -1.61 - 8.6 * (1 - lift)
+      studio.animate({ pour, focus, sway, t })
+    }
+    cord.visible = furniture < 0.1
+    camera.position.z += 5.72 * lift
+    // Center the desk on its midpoint as it turns around the computer.
+    root.position.x -= 0.92 * Math.sin(yaw + spin) * lift
+    root.position.y += 0.68 * lift - 0.49 * dive
     shell.uniforms.opened.value = apart
     face.position.z = apart * 1.9
     rear.position.z = -apart * 1.75
@@ -651,6 +675,12 @@ export function createComputer(canvas) {
     }
     beads(t, hover * fly, x / 34, y / 22)
     renderer.render(scene, camera)
+    if (anchor && studio.desk.visible) {
+      for (const [name, point] of Object.entries(studio.anchors)) {
+        point.getWorldPosition(anchorPoint).project(camera)
+        anchor(name, (anchorPoint.x + 1) / 2, (1 - anchorPoint.y) / 2)
+      }
+    }
   }
   return draw
 }
