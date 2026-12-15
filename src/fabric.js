@@ -1,3 +1,4 @@
+import { fitImage } from './art.js'
 import * as T from 'three'
 
 // The plane's vertex positions are in pixels. The same geometry fits both
@@ -72,7 +73,7 @@ export function createFabric(canvas) {
       texture.needsUpdate = true
       textures.set(image, texture)
     }
-    const scale = 0.88 * Math.min(w / image.width, h / image.height)
+    const scale = fitImage(image, w, h)
     uniforms.print.value = textures.get(image)
     uniforms.clock.value = t
     uniforms.wave.value = wind

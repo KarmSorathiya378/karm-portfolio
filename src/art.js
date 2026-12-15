@@ -130,6 +130,10 @@ export function drawSketch(canvas, index, time) {
 // Draw the art into a texture, then bend its vertical strips like cloth.
 const texture = document.createElement('canvas')
 const ctx = texture.getContext('2d')
+export function fitImage(image, w, h) {
+  return 0.88 * Math.min(w / image.width, h / image.height)
+}
+
 export function paint(canvas, image, time, fold) {
   const w = canvas.width
   const h = canvas.height
@@ -137,7 +141,7 @@ export function paint(canvas, image, time, fold) {
     texture.width = w
     texture.height = h
   }
-  const scale = 0.88 * Math.min(w / image.width, h / image.height)
+  const scale = fitImage(image, w, h)
   const width = image.width * scale
   const height = image.height * scale
   ctx.clearRect(0, 0, w, h)

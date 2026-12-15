@@ -1,4 +1,4 @@
-import { keystroke } from './sound.js'
+import { keystroke, connectMeter } from './sound.js'
 import { createAssistant } from './pip.js'
 import { profile, projects } from './content.js'
 import { animatePip } from './face.js'
@@ -20,8 +20,7 @@ export function initKeyboard(park, reduced, load) {
     board = get('#key-rows'),
     input = get('#question')
   const tray = get('#key-tray'),
-    dial = get('#dial'),
-    speak = get('#speak')
+    dial = get('#dial')
   const response = get('#response'),
     suggestions = get('#suggestions')
   const voice = new Audio()
@@ -30,12 +29,10 @@ export function initKeyboard(park, reduced, load) {
   const pip = animatePip(dialog, reduced)
   let shifted = false,
     audible = !!window.AudioContext,
-    spoken = false,
     closing = false
   let agent,
     sequence = [],
-    waitReply,
-    reply
+    waitReply
   const engage = () => input.focus({ preventScroll: true })
 
   // Project the full keyboard out of its position on the desk and rewind
@@ -85,7 +82,7 @@ export function initKeyboard(park, reduced, load) {
     agent = createAssistant()
     show(agent.greeting)
     dialog.showModal()
-    if (spoken) say()
+    say(agent.greeting)
     engage()
     pip.start()
     if (!reduced.matches) sequence = paths()
@@ -95,6 +92,7 @@ export function initKeyboard(park, reduced, load) {
     closing = true
     clearTimeout(waitReply)
     voice.pause()
+    silent()
     function finish() {
       pip.stop()
       dialog.close()
@@ -126,31 +124,45 @@ export function initKeyboard(park, reduced, load) {
     if (audible) keystroke('a')
     engage()
   }
-  voice.onended = () => pip.talk(0)
-  voice.onplaying = () => pip.talk((voice.duration || 12) * 1000)
-  function say() {
-    if (!spoken) return
+  const meter = get('.audio-meter')
+  const bars = Array.from({ length: 14 }, () => meter.appendChild(document.createElement('i')))
+  let analyzer, frame, levels
+  function measure() {
+    if (closing || reduced.matches || voice.paused) return
+    analyzer?.getByteFrequencyData(levels)
+    bars.forEach((bar, i) => {
+      const strength = analyzer
+        ? levels[1 + Math.round(i ** 1.55)] / 255
+        : Math.abs(Math.sin(voice.currentTime * 11 + i * 0.81)) * 0.6
+      bar.style.transform = 'scaleY(' + Math.max(0.075, strength) + ')'
+    })
+    frame = requestAnimationFrame(measure)
+  }
+  function silent() {
+    cancelAnimationFrame(frame)
+    pip.talk(0)
+    bars.forEach((bar) => bar.style.removeProperty('transform'))
+  }
+  voice.onended = voice.onerror = silent
+  voice.onplaying = () => {
+    if (closing) return
+    pip.talk((voice.duration || 12) * 1000)
+    cancelAnimationFrame(frame)
+    measure()
+  }
+  function say(reply) {
+    silent()
+    if (!reduced.matches && !analyzer) {
+      analyzer = connectMeter(voice)
+      if (analyzer) levels = new Uint8Array(analyzer.frequencyBinCount)
+    }
+    // Start playback during the initiating tap, including on mobile Safari.
     voice.src = '/voice/' + reply.clip + '.mp3'
     voice.play().catch((e) => {
-      if (e.name === 'AbortError') return
-      spoken = false
-      speak.setAttribute('aria-pressed', false)
-      speak.querySelector('span').textContent = 'Retry voice'
+      if (e.name !== 'AbortError') silent()
     })
   }
-  speak.onclick = () => {
-    spoken = !spoken
-    speak.setAttribute('aria-pressed', spoken)
-    speak.querySelector('span').textContent = spoken ? 'Voice on' : 'Read aloud'
-    if (spoken) say()
-    else {
-      voice.pause()
-      pip.talk(0)
-    }
-    engage()
-  }
   function show(result) {
-    reply = result
     response.textContent = result.text
     response.scrollTop = 0
     suggestions.replaceChildren()
@@ -185,6 +197,7 @@ export function initKeyboard(park, reduced, load) {
     response.textContent = 'Thinking…'
     suggestions.replaceChildren()
     const answer = agent.answer(question.trim())
+    say(answer)
     waitReply = setTimeout(
       () => {
         show(answer)
@@ -196,8 +209,6 @@ export function initKeyboard(park, reduced, load) {
             ],
             { duration: 240 },
           )
-        pip.talk(1250)
-        say()
       },
       reduced.matches ? 0 : 260,
     )
@@ -223,9 +234,27 @@ export function initKeyboard(park, reduced, load) {
       button.classList.add('pressed')
       button.timer = setTimeout(() => button.classList.remove('pressed'), 115)
       if (!reduced.matches) {
-        tray.style.setProperty('--strike', button.offsetLeft + button.offsetWidth / 2 + 'px')
-        for (const near of [button.previousElementSibling, button.nextElementSibling])
-          near?.animate([{ filter: 'brightness(1.3)' }, { filter: 'none' }], { duration: 450 })
+        const x = button.offsetLeft + button.offsetWidth / 2
+        const y = button.offsetTop + button.offsetHeight / 2
+        tray.style.setProperty('--strike', x + 'px')
+        tray.style.setProperty('--strike-y', y + 'px')
+        const origin = x / board.clientWidth
+        const indicator = bars[Math.min(bars.length - 1, Math.floor(origin * bars.length))]
+        indicator.animate([{ transform: 'scaleY(1)' }, { transform: 'scaleY(.12)' }], { duration: 370 })
+        // Spread a short light pulse across nearby switch wells.
+        for (const other of buttons.values()) {
+          if (other === button) continue
+          const distance =
+            Math.hypot(
+              other.offsetLeft + other.offsetWidth / 2 - x,
+              other.offsetTop + other.offsetHeight / 2 - y,
+            ) / board.clientWidth
+          if (distance < 0.24)
+            other.animate([{ filter: 'brightness(1.14)' }, { filter: 'none' }], {
+              duration: 320,
+              delay: distance * 680,
+            })
+        }
       }
     }
     pip.hit()
@@ -267,6 +296,9 @@ export function initKeyboard(park, reduced, load) {
       button.setAttribute('aria-label', label)
       const legend = document.createElement('span')
       legend.textContent = glyphs[key] || key.toUpperCase()
+      if (key === ' ') {
+        legend.replaceChildren(get('#keycap svg').cloneNode(true))
+      }
       button.append(legend)
       if (digits.includes(key)) button.dataset.alt = upper(key)
       button.onpointerdown = (e) => {

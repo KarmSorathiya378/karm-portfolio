@@ -104,6 +104,19 @@ function unlockAudio() {
   }
 }
 
+// Send the speech directly to the speakers, independently of the music gain.
+export function connectMeter(voice) {
+  if (!window.AudioContext) return
+  unlockAudio()
+  if (!context.createMediaElementSource) return
+  context.resume()
+  const meter = context.createAnalyser()
+  meter.fftSize = 1024
+  meter.smoothingTimeConstant = 0.67
+  context.createMediaElementSource(voice).connect(meter).connect(context.destination)
+  return meter
+}
+
 // A switch strike, the lower resonance of the plate and the lighter return
 // of the keycap. Reuse the buffers so chords don't allocate on each stroke.
 const samples = new Map()

@@ -71,7 +71,10 @@ svg {
 .diagonal {
   transform: rotate(45deg);
 }
-.symbols,
+.symbols {
+  position: absolute;
+  pointer-events: none;
+}
 [hidden] {
   display: none !important;
 }
@@ -783,9 +786,13 @@ dialog {
   max-height: none;
   overscroll-behavior: contain;
 }
-dialog::backdrop {
-  background: #16161690;
+#project::backdrop {
+  background: transparent;
 }
+body:has(#project[open]) :is(header, footer, #work .copy) {
+  opacity: 0;
+}
+
 .detail {
   width: min(88%, 1650px);
   min-height: 100svh;
@@ -854,14 +861,29 @@ dialog::backdrop {
     600 clamp(18px, 1.85vw, 36px) / 1 Caveat,
     cursive;
   color: #ffc889;
-  display: flex;
-  align-items: center;
+  margin-left: auto;
+  white-space: nowrap;
+  line-height: 1.45;
+  pointer-events: none;
+}
+.pull span {
+  display: inline-block;
   transform: rotate(-6deg);
-  gap: 0.36em;
 }
 .pull svg {
-  transform: rotate(-120deg);
-  width: 1em;
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  width: 100%;
+  height: 100%;
+  stroke: currentColor;
+  stroke-width: clamp(1.6px, 0.175vw, 3.2px);
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pull path {
+  animation-delay: 0.6s;
 }
 .notes {
   grid-row: 2;
@@ -1324,6 +1346,26 @@ body.reading {
   touch-action: none;
   overflow: hidden;
 }
+#lead {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 3;
+  opacity: 0;
+}
+
+#lead.active :is(#pin, #jack) {
+  pointer-events: visiblePainted;
+  cursor: pointer;
+}
+#lead #connection {
+  transition: fill 0.13s;
+}
+.reading #lead {
+  z-index: 6;
+}
 .reading #machine {
   z-index: 5;
 }
@@ -1548,32 +1590,63 @@ body.reading {
   }
 }
 
-/* The terminal key is a shortcut into the keyboard. */
+/* Pip orbits the name and opens the desk keyboard. */
 #keycap,
 .boot-icon {
-  color: var(--orange);
   display: inline-block;
   vertical-align: top;
-  width: 0.515em;
+  width: 0.76em;
   aspect-ratio: 1;
-  margin: 0.111em 0 0 0.155em;
-  border-radius: 28%;
-  background: #bd3006;
-  box-shadow: 0 0.03em 0.026em #51205f36;
-  transform: rotate(11deg);
-  transition: transform 0.26s;
+  margin: -0.036em 0 0 0.09em;
+  border-radius: 50%;
+  transition: transform 0.38s var(--ease);
 }
 :is(#keycap, .boot-icon) svg {
   width: 100%;
   height: 100%;
-  transform: translateY(-10%);
-  transition: transform 0.15s;
+  overflow: visible;
+  animation: orbit-bob 4.5s ease-in-out infinite;
+}
+.orb-eyes {
+  transform-origin: 50px 48px;
+  animation: orbit-blink 4.9s infinite;
+}
+.orb-moon {
+  animation: mini-moon 3.3s ease-in-out infinite alternate;
+}
+@keyframes orbit-bob {
+  0%,
+  100% {
+    transform: translateY(2%) rotate(-5deg);
+  }
+  50% {
+    transform: translateY(-7%) rotate(9deg);
+  }
+}
+@keyframes orbit-blink {
+  0%,
+  83%,
+  89%,
+  100% {
+    scale: 1;
+  }
+  86% {
+    scale: 1 0.07;
+  }
+}
+@keyframes mini-moon {
+  50% {
+    transform: translate(28px, 2px);
+  }
+  100% {
+    transform: translate(56px, 0);
+  }
 }
 #keycap:hover {
-  transform: rotate(-6deg) scale(1.08);
+  transform: rotate(18deg) scale(1.15);
 }
-#keycap:active svg {
-  transform: none;
+#keycap:active {
+  transform: scale(0.89);
 }
 #startup {
   position: fixed;
@@ -1911,36 +1984,46 @@ body.reading {
   pointer-events: auto;
   border-radius: 40%;
 }
-#power:before,
-#play:before,
+/* The switch moves in the case. A short contact shadow also works on the poster. */
 #play:after {
   content: '';
   position: absolute;
-  inset: 9%;
-  border-radius: 50%;
+  width: calc(0.046 * var(--tv-size));
+  height: calc(0.032 * var(--tv-size));
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  border-radius: 22%;
   opacity: 0;
-  border: 2px solid #ff5a07;
-  transition: opacity 0.3s;
+  box-shadow: inset 0 0.1em 0.25em #301117;
+  background: #63200566;
 }
-#power:hover:before,
-#power.asleep:before,
-#play:before,
-#play:after {
-  opacity: 1;
-  animation: ping 1.8s ease-out infinite;
+.launching #play:after {
+  animation: push-switch 0.3s ease-in-out;
 }
-#play:after {
-  animation-delay: -0.9s;
-}
-@keyframes ping {
-  from {
-    scale: 0.68;
-    opacity: 1;
-  }
-  to {
-    scale: 1.55;
+@keyframes push-switch {
+  0%,
+  100% {
     opacity: 0;
   }
+  40%,
+  57% {
+    opacity: 1;
+    scale: 0.93;
+  }
+}
+.launching .cue {
+  opacity: 0;
+  translate: 0 8px;
+}
+#play:focus-visible {
+  outline: 2px dashed var(--ink);
+  outline-offset: -0.35em;
+  border-radius: 22%;
+}
+.launching #play {
+  cursor: default;
+  outline: none;
 }
 #play {
   left: calc(50% - 0.17745 * var(--tv-size));
@@ -1949,32 +2032,59 @@ body.reading {
 }
 .cue {
   position: absolute;
-  right: calc(50% + 0.195 * var(--tv-size));
-  top: calc(50% + 0.131 * var(--tv-size));
+  right: calc(50% + 0.178 * var(--tv-size));
+  top: calc(50% + 0.135 * var(--tv-size));
   font:
-    660 clamp(22px, min(2.66vw, 4.2svh), 55px) / 0.99 Caveat,
+    660 clamp(18px, min(2.66vw, 4.2svh), 55px) / 0.98 Caveat,
     cursive;
   width: 5.9em;
-  transform: rotate(-7deg);
   text-align: center;
+  transition:
+    opacity 0.21s,
+    translate 0.24s;
+}
+.cue span {
+  display: block;
+  transform: rotate(-7deg);
+  animation: write-note 0.54s 0.14s var(--ease) backwards;
 }
 .cue svg {
   width: 1.94em;
   height: 1.77em;
   margin-left: auto;
 }
-@media (max-aspect-ratio: 1/1) {
-  .cue {
-    right: calc(50% + 0.15 * var(--tv-size));
-    font-size: min(5.9vw, 3.8svh);
-    width: 5em;
+.cue path,
+.pull path {
+  stroke-dasharray: 1;
+  animation: ink 0.68s 0.33s ease-in-out backwards;
+}
+@keyframes ink {
+  from {
+    stroke-dashoffset: 1;
   }
-  .cue svg {
-    height: 2.3em;
-    transform: rotate(-12deg);
+  to {
+    stroke-dashoffset: 0;
   }
 }
-
+@keyframes write-note {
+  from {
+    opacity: 0;
+    translate: -0.3em 0.45em;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .cue {
+    font-size: min(5.6vw, 3.8svh);
+    width: 4.8em;
+  }
+  .cue svg {
+    height: 2.15em;
+  }
+}
 #travel,
 #travel::backdrop,
 #typing::backdrop {
@@ -1984,60 +2094,6 @@ body.reading {
   touch-action: none;
   overflow: hidden;
 }
-.flight-controls {
-  position: absolute;
-  bottom: 4svh;
-  left: 50%;
-  translate: -50% 0;
-  display: flex;
-  align-items: center;
-  gap: 1.12em;
-  isolation: isolate;
-  font-size: clamp(13px, 1.15vw, 19px);
-}
-.flight-controls:before {
-  content: '';
-  position: absolute;
-  inset: -1em -6em;
-  z-index: -1;
-  background: radial-gradient(ellipse, #140b2feb 16%, transparent 72%);
-}
-#track {
-  width: min(25vw, 240px);
-  background: #fff5;
-  height: 3px;
-}
-#track:before {
-  content: '';
-  display: block;
-  background: #fff5ed;
-  width: 100%;
-  height: 100%;
-  transform: scaleX(var(--flight, 0));
-  transform-origin: left;
-}
-#hold {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  border: 1px solid #fff7;
-}
-#hold i {
-  width: 10px;
-  height: 12px;
-  border-inline: 3px solid;
-}
-#hold.paused i {
-  border: none;
-  clip-path: polygon(0 0, 100% 50%, 0 100%);
-  background: currentColor;
-}
-#skip-travel svg {
-  width: 1em;
-}
-
 /* Pip's console. The recessed display sits in a brushed metal keyboard. */
 #typing {
   --peach: #ff985e;
@@ -2062,16 +2118,6 @@ body.reading {
   justify-content: space-between;
   align-items: center;
   z-index: 1;
-}
-#speak {
-  display: flex;
-  gap: 0.6em;
-  align-items: center;
-  padding: 0.5em 0;
-  font-weight: 600;
-}
-#speak[aria-pressed='true'] {
-  color: var(--peach);
 }
 .console {
   width: min(82vw, 102svh, 1160px);
@@ -2234,16 +2280,30 @@ body.reading {
   color: white;
 }
 .audio-meter {
-  width: 9cqw;
-  height: 3.8cqw;
-  border-radius: 0.26cqw;
-  background: repeating-linear-gradient(
-    90deg,
-    #332d37 0 0.31cqw,
-    #514942 0.31cqw 0.48cqw,
-    #e0d4c3 0.48cqw 0.62cqw,
-    transparent 0.62cqw 0.95cqw
-  );
+  width: 12cqw;
+  height: 5.95cqw;
+  display: flex;
+  align-items: end;
+  gap: 0.25cqw;
+  border-radius: 1.05cqw;
+  padding: 0.83cqw 0.9cqw;
+  background: linear-gradient(163deg, #302b38 41%, #1b1a27 42%);
+  box-shadow:
+    inset 0 0.36cqw 0.67cqw #0a0713,
+    0 0.2cqw 0.14cqw #fff9;
+}
+.audio-meter i {
+  flex: 1;
+  height: 100%;
+  border-radius: 0.16cqw;
+  transform: scaleY(0.09);
+  transform-origin: bottom;
+  background: linear-gradient(#ffc181, #ff7132);
+  box-shadow: 0 0 0.46cqw #ff6523a8;
+}
+.audio-meter i:nth-child(n + 10) {
+  background: #75f0d3;
+  box-shadow: 0 0 0.46cqw #65dedd9e;
 }
 #dial {
   position: relative;
@@ -2280,7 +2340,9 @@ body.reading {
   position: relative;
   display: grid;
   gap: var(--gap);
-  background: radial-gradient(ellipse at var(--strike, 50%) 55%, #ff9753, transparent 33%), #1c1926;
+  background:
+    radial-gradient(circle at var(--strike, 50%) var(--strike-y, 55%), #ffb76d, transparent 27%),
+    linear-gradient(120deg, #3b3142, #171626 52%, #393c50);
   padding: 0.59cqw 0.66cqw 0.83cqw;
   border-radius: 1.38cqw;
   box-shadow:
@@ -2303,7 +2365,8 @@ body.reading {
   color: var(--letter);
   height: 6.22cqw;
   margin-bottom: var(--depth);
-  background: linear-gradient(120deg, var(--bottom), var(--edge) 91%);
+  background: linear-gradient(110deg, var(--bottom), var(--edge) 34%, var(--edge) 72%, var(--bottom));
+  text-shadow: 0 0.09cqw 0.05cqw #fff4;
   border-radius: 1cqw;
   box-shadow:
     0 var(--depth) 0 var(--edge),
@@ -2323,13 +2386,14 @@ body.reading {
   display: grid;
   place-items: center;
   position: absolute;
-  inset: 2% 6% 4%;
+  inset: 1% 7.2% 7%;
   border-radius: 0.86cqw;
   background:
-    linear-gradient(180deg, #00000006, transparent 48%, #ffffff17),
-    radial-gradient(ellipse at 50% 60%, var(--bottom), var(--top));
+    linear-gradient(180deg, #0000000d, transparent 46%, #ffffff24),
+    radial-gradient(ellipse at 50% 36%, var(--bottom), var(--top) 83%);
   box-shadow:
-    inset 0 0.19cqw 0.19cqw #fff6,
+    inset 0 0.19cqw 0.19cqw #fffa,
+    inset 0 0.42cqw 0.49cqw #69432518,
     inset 0 -0.23cqw 0.21cqw #341f1730;
 }
 #key-rows button[data-alt]:after {
@@ -2377,14 +2441,33 @@ body.reading {
 }
 #key-rows [data-key='Space'] {
   flex: 6.05;
-  --top: #c5c6ff;
-  --bottom: #aaa6f2;
-  --edge: #6a62ab;
+  --top: #605886;
+  --bottom: #25243d;
+  --edge: #221c36;
   font-size: 1.58cqw;
   letter-spacing: 0.2em;
 }
 #key-rows [data-key='Space'] span {
   inset-inline: 1%;
+}
+#key-rows [data-key='Space'] svg {
+  height: 86%;
+  width: 5cqw;
+  position: absolute;
+  filter: drop-shadow(0 0 0.45cqw #ffa5606b);
+}
+#key-rows [data-key='Space'] span:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(ellipse at 50% 122%, transparent 0 52%, #e3caff88 52.6%, transparent 53.5%),
+    radial-gradient(ellipse at 50% 132%, transparent 0 74%, #ffd08a99 74.5%, transparent 75.4%),
+    radial-gradient(circle at 19% 35%, #ffb257 0 0.29cqw, transparent 0.35cqw),
+    radial-gradient(circle at 32% 72%, #fff 0 0.14cqw, transparent 0.2cqw),
+    radial-gradient(circle at 77% 30%, #ebdeff 0 0.24cqw, transparent 0.3cqw),
+    radial-gradient(circle at 67% 57%, #90ffe7 0 0.2cqw, transparent 0.27cqw);
 }
 #key-rows [data-key='Space'] span:after {
   content: '';
@@ -2468,7 +2551,12 @@ body.reading {
     border-radius: 1.5cqw;
   }
   .audio-meter {
-    display: none;
+    width: 14cqw;
+    height: 9.7cqw;
+    padding: 1.3cqw;
+  }
+  #key-rows [data-key='Space'] svg {
+    width: 8cqw;
   }
   #dial {
     width: 8.7cqw;

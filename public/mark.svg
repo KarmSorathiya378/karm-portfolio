@@ -1,5 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44">
-  <rect x="2" y="4" width="40" height="40" rx="11" fill="#b82e0c"/>
-  <rect x="2" width="40" height="40" rx="11" fill="#ff5317"/>
-  <path d="M12 12l8 8-8 8m11-1h9" stroke="#fff8e6" stroke-width="4" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 0 104 96"><defs>
+  <radialGradient id="glaze" cx=".32" cy=".2" r=".84">
+    <stop stop-color="#ffba45"/><stop offset=".55" stop-color="#ff5317"/><stop offset=".88" stop-color="#d9330c"/><stop offset="1" stop-color="#831c19"/>
+  </radialGradient>
+  <linearGradient id="orbit-metal" x2="0" y2="1">
+    <stop stop-color="#fff"/><stop offset=".5" stop-color="#fff2c7"/><stop offset="1" stop-color="#e0a358"/>
+  </linearGradient>
+</defs>
+<g transform="rotate(-17 50 50)">
+<ellipse cx="50" cy="58" rx="48" ry="12" stroke="#251936" stroke-width="4" fill="none"/>
+<circle cx="50" cy="49" r="36" fill="url(#glaze)" stroke="#952c14" stroke-width="1.4"/>
+<path d="M28 29q8-10 22-10" fill="none" stroke="#ffe5b2" stroke-width="4.3" stroke-linecap="round"/>
+<g transform="rotate(9 50 50)">
+<rect x="23" y="32" width="54" height="32" rx="16" fill="#190f27" stroke="#d63b0e" stroke-width="2.6"/>
+<path d="M28 46q2-11 18-10h14" fill="none" stroke="#54445e" stroke-width="2.5" stroke-linecap="round"/>
+<g class="orb-eyes" fill="#ffdb7c">
+<rect x="36" y="40" width="8" height="16" rx="4"/><rect x="56" y="40" width="8" height="16" rx="4"/>
+</g></g>
+<path d="M2 58a48 12 0 0 0 96 0" fill="none" stroke="#2c1630" stroke-width="8" stroke-linecap="round"/>
+<path d="M2 57a48 12 0 0 0 96 0" fill="none" stroke="url(#orbit-metal)" stroke-width="5" stroke-linecap="round"/>
+<circle class="orb-moon" cx="22" cy="68" r="6" fill="#9283ff" stroke="#271846" stroke-width="2.4"/>
+</g><path fill="#ff5615" d="M84 1q1 11 11 12-10 1-11 12-1-11-11-12Q83 12 84 1"/></svg>

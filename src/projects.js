@@ -1,4 +1,4 @@
-import { paint, drawSketch } from './art.js'
+import { paint, drawSketch, fitImage } from './art.js'
 import { projects } from './content.js'
 import { chime } from './sound.js'
 
@@ -141,7 +141,10 @@ export function initProjects(reduced) {
   function preload(url) {
     const image = new Image()
     image.fetchPriority = 'low'
-    image.onload = () => (dirty = true)
+    image.onload = () => {
+      dirty = true
+      if (panel.open) pointToImage()
+    }
     image.src = url
     images.set(url, image)
   }
@@ -150,8 +153,33 @@ export function initProjects(reduced) {
     for (const item of data.views || []) preload(item.image)
   }
 
+  // Offsets are local to .experiment, independent of the entrance animation.
+  // Point to the fitted artwork, including its letterboxing, on every view.
+  function pointToImage() {
+    if (data.sketch || reduced.matches) return
+    const image = images.get(data.views[view].image)
+    if (!image.naturalWidth) return
+    const pull = get('.pull')
+    const w = swatch.clientWidth,
+      h = swatch.clientHeight
+    const scale = fitImage(image, w, h)
+    const x = pull.offsetLeft - 7
+    const y = pull.offsetTop + pull.offsetHeight * 0.62
+    const tx = Math.min(x - w * 0.043, w * 0.5 + image.width * scale * 0.226)
+    const ty = h * 0.5 + image.height * scale * 0.5 + 3
+    const head = Math.min(14, Math.max(7, w * 0.014))
+    pull
+      .querySelector('path')
+      .setAttribute(
+        'd',
+        `M${x} ${y} Q${tx} ${y + head} ${tx} ${ty} m${-head * 0.68} ${head} l${head * 0.68} ${-head} ${head * 0.79} ${head * 0.9}`,
+      )
+  }
   const updateSize = () => {
-    if (panel.open) resize(piece)
+    if (panel.open) {
+      resize(piece)
+      pointToImage()
+    }
     dirty = true
   }
   window.addEventListener('resize', updateSize)
@@ -188,6 +216,7 @@ export function initProjects(reduced) {
     piece.setAttribute('aria-label', views[view].alt)
     get('#views').childNodes.forEach((button, i) => button.setAttribute('aria-pressed', view === i))
     chime(view + 2)
+    pointToImage()
     reveal(previous, swatch)
   }
 
@@ -201,6 +230,64 @@ export function initProjects(reduced) {
       dirty = true
     } else selectView(view + offset)
   })
+
+  const entrance = []
+  function enterGlass() {
+    // Match the preview texture at the instant of hand-off. Expand the rounded
+    // CRT aperture and move the same artwork to its final layout in one shot.
+    const tv = get('#machine')
+    const r = tv.getBoundingClientRect()
+    const side = r.width
+    const cx = r.x + side * 0.5,
+      cy = r.y + side * 0.425
+    const left = cx - side * 0.2,
+      top = cy - side * 0.137
+    const right = innerWidth - cx - side * 0.2,
+      bottom = innerHeight - cy - side * 0.137
+    const glass = `inset(${top}px ${right}px ${bottom}px ${left}px round ${0.047 * side}px)`
+    const rect = swatch.getBoundingClientRect()
+    const image = data.sketch ? piece : images.get(data.views[0].image)
+    const fit = image.width ? fitImage(image, rect.width, rect.height) : 1
+    const from = image.width
+      ? Math.min((side * 0.3) / image.width, (side * 0.208) / image.height)
+      : (side * 0.3) / rect.width
+    const scale = data.sketch ? (from * image.width) / rect.width : from / fit
+    const x = cx - rect.left - rect.width * 0.5
+    const y = cy - rect.top - rect.height * 0.5
+    const timing = { duration: 880, easing: 'cubic-bezier(.46,.03,.13,1)' }
+    // Keep the aperture inside the bezel right up to the viewport edges,
+    // including when we have to zoom much further on a portrait display.
+    const pose = tv.style.transform
+    const zoom = Math.max((innerWidth + 50) / (0.4 * side), (innerHeight + 50) / (0.274 * side))
+    const endY = 0.5 * (innerHeight - 0.274 * side * zoom)
+    const endX = 0.5 * (innerWidth - 0.4 * side * zoom)
+    const full = `inset(${endY}px ${endX}px ${endY}px ${endX}px round ${0.047 * side * zoom}px)`
+    const rush = { duration: 710, easing: 'cubic-bezier(.5,.05,.27,1)' }
+    entrance.push(
+      panel.animate([{ clipPath: glass }, { clipPath: full }], rush),
+      tv.animate(
+        [{ transform: pose }, { transform: pose + ` translateY(${7.5 * zoom}%) scale(${zoom})` }],
+        rush,
+      ),
+      swatch.animate(
+        [
+          { transform: `translate(${x}px,${y}px) scale(${scale})`, transformOrigin: 'center' },
+          {
+            transform: `translate(${x * 0.32}px,${y * 0.32}px) scale(1.08)`,
+            transformOrigin: 'center',
+            offset: 0.69,
+          },
+          { transform: 'none', transformOrigin: 'center' },
+        ],
+        timing,
+      ),
+    )
+    for (const part of ['.controls', '.detail-bar']) {
+      entrance.push(
+        get(part).animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350, delay: 545, fill: 'backwards' }),
+      )
+    }
+  }
 
   function open(index, disc, throughScreen) {
     data = projects[index]
@@ -245,31 +332,22 @@ export function initProjects(reduced) {
     panel.scrollTop = 0
     updateSize()
     if (reduced.matches) return
-    if (throughScreen) {
-      const rect = swatch.getBoundingClientRect()
-      const fromX = innerWidth / 2 - rect.width / 2 - rect.left
-      const fromY = innerHeight / 2 - rect.height / 2 - rect.top
-      const scale = Math.min(2.7, Math.max(1, innerWidth / rect.width))
-      const origin = 'translate(' + fromX + 'px,' + fromY + 'px) scale(' + scale + ')'
-      swatch.animate(
+    if (throughScreen) enterGlass()
+    else if (!data.sketch) reveal(disc, swatch)
+    entrance.push(
+      get('.notes').animate(
         [
-          { transform: origin, transformOrigin: 'center' },
-          { transform: 'none', transformOrigin: 'center' },
+          { opacity: 0, transform: 'translateY(20px)' },
+          { opacity: 1, transform: 'none' },
         ],
-        { duration: 850, easing: 'cubic-bezier(.22,.66,.2,1)' },
-      )
-    } else if (!data.sketch) reveal(disc, swatch)
-    get('.notes').animate(
-      [
-        { opacity: 0, transform: 'translateY(20px)' },
-        { opacity: 1, transform: 'none' },
-      ],
-      { duration: 470, delay: 260, fill: 'backwards', easing: 'ease-out' },
+        { duration: 470, delay: throughScreen ? 475 : 260, fill: 'backwards', easing: 'ease-out' },
+      ),
     )
-    panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: throughScreen ? 230 : 390 })
+    if (!throughScreen) panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 390 })
   }
   get('.close').onclick = get('.back').onclick = () => panel.close()
   panel.addEventListener('close', () => {
+    for (const animation of entrance.splice(0)) animation.cancel()
     start = -Infinity
     reset()
     dirty = true

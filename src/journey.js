@@ -126,7 +126,17 @@ function circuit(ctx, x, y, s, t, a) {
   ctx.restore()
 }
 
-function throughScreen(ctx, w, h, p, distance) {
+function throughScreen(ctx, w, h, p, distance, warp) {
+  const star = '#ffedc4'
+  if (warp >= 0.6) {
+    ctx.save()
+    ctx.fillStyle = star
+    ctx.globalAlpha = 1 - smooth((warp - 0.665) / 0.335)
+    ctx.fillRect(0, 0, w, h)
+    ctx.restore()
+    return
+  }
+  const rush = warp / 0.6
   const delta = p - 0.485
   const cover = 1 - smooth((Math.abs(delta) - 0.075) / 0.155)
   if (cover <= 0) return
@@ -142,11 +152,10 @@ function throughScreen(ctx, w, h, p, distance) {
   ctx.translate(x, y)
   const d = distance ?? (p < 0.485 ? -0.65 + (p - 0.485) * 6 : 4.9 + (p - 0.485) * 6)
   const unit = Math.min(w, h)
-  const phase = (d + 12) * 0.92
+  const phase = (d + 12) * 0.92 + 2.6 * rush ** 2
   // Repeating CRT outlines with a shared vanishing point.
   glow(ctx, 0, 0, unit * 0.18, '#ff9e75ad')
   glow(ctx, 0, 0, unit * 0.047, '#fff6cecc')
-  shine(ctx, 0, 0, unit * 0.018, '#ffedc4')
   for (let j = 18; j >= 0; j--) {
     const z = (j + 1 - (phase % 1)) * 0.365 + 0.175
     const k = 1 / z
@@ -171,7 +180,7 @@ function throughScreen(ctx, w, h, p, distance) {
     const a = seed(i) * tau
     const ratio = ((seed(i + 980) + phase * 0.26) % 1) ** 2
     const r = ratio + 0.022,
-      trail = ratio * (0.033 + seed(i + 230) * 0.12)
+      trail = ratio * (0.033 + seed(i + 230) * 0.12 + 0.92 * rush ** 2)
     if (i % 13 === 0)
       shine(
         ctx,
@@ -189,6 +198,10 @@ function throughScreen(ctx, w, h, p, distance) {
   }
   ctx.restore()
   drawMemories(ctx, w, h, d)
+  // The horizon light itself becomes the matte for the next scene.
+  const radius = unit * (0.018 + 0.13 * rush ** 2) + 4.2 * R * rush ** 6
+  if (rush) glow(ctx, 0, 0, unit * (0.09 + rush * 0.64), '#ffbe7799')
+  shine(ctx, 0, 0, radius, star)
   ctx.restore()
 }
 
@@ -291,7 +304,7 @@ export function initJourney(reduced) {
     document.body.classList.add('pouring')
     whoosh('spill')
   }
-  function draw(ms, p, dirty, distance) {
+  function draw(ms, p, dirty, distance, warp = 0) {
     const time = reduced.matches ? 0 : ms / 1000
     const burst = distance != null || (p > 0.255 && p < 0.715 && !reduced.matches)
     if (burst && !portal) whoosh('enter')
@@ -330,7 +343,7 @@ export function initJourney(reduced) {
     )
     if (covered) ctx.clearRect(0, 0, w, h)
     covered = burst || !!cup
-    if (burst) throughScreen(ctx, w, h, p, distance)
+    if (burst) throughScreen(ctx, w, h, p, distance, warp)
     if (cup) {
       const age = clamp((ms - cup.start) / 1740)
       cup.machine.tip(smooth(age / 0.235))

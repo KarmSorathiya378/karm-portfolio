@@ -392,8 +392,10 @@ function makeHeadphones(root) {
   const cord = group(band, 2.14, -0.622, 0)
   cylinder(cord, black, 0, -0.091, 0, 0.094, 0.26, 'y')
   cylinder(cord, rubber, 0, -0.253, 0, 0.066, 0.132, 'y')
+  const tail = group(cord)
+  band.userData.tail = tail
   tube(
-    cord,
+    tail,
     rubber,
     [
       [0, -0.26, 0],
@@ -408,7 +410,7 @@ function makeHeadphones(root) {
     ],
     0.037,
   )
-  const plug = group(cord, -1.34, -1.78, 1.27)
+  const plug = group(tail, -1.34, -1.78, 1.27)
   plug.rotation.order = 'YXZ'
   plug.rotation.y = -1.22
   plug.rotation.x = 0.23
@@ -578,11 +580,14 @@ export function createComputer(canvas) {
   const phones = makeHeadphones(root)
   const disc = makeDisc(scene, root, camera)
   const cord = phones.userData.cord
+  const tail = phones.userData.tail
+  cord.remove(tail)
   phones.remove(cord)
   face.remove(power, light)
-  for (const part of [face, rear, board, phones, cord, power]) batchPart(part)
+  for (const part of [face, rear, board, phones, cord, tail, power]) batchPart(part)
   face.add(power, light)
   phones.add(cord)
+  cord.add(tail)
   const studio = makeDesk(root, {
     finish,
     group,
@@ -641,7 +646,7 @@ export function createComputer(canvas) {
     }
     display.draw(t, mode, blink, x, y, preview, play, step, brightness)
     root.rotation.set(pitch, yaw + spin, roll, 'ZXY')
-    root.position.set(0.005, 0.29 - 1.17 * apart - (play?.load || 0) * 0.525, 0)
+    root.position.set(0.005, 0.29 - 1.17 * apart, 0)
     camera.position.z = 12.5 + 4.12 * apart
     const lift = T.MathUtils.smootherstep(furniture, 0, 1)
     studio.desk.visible = furniture > 0
@@ -650,6 +655,7 @@ export function createComputer(canvas) {
       studio.animate({ pour, focus, sway, t })
     }
     cord.visible = furniture < 0.1
+    tail.visible = mode !== 'work' && mode !== 'mail'
     camera.position.z += 5.72 * lift
     // Center the desk on its midpoint as it turns around the computer.
     root.position.x -= 0.92 * Math.sin(yaw + spin) * lift
@@ -664,6 +670,16 @@ export function createComputer(canvas) {
     light.visible = brightness > 0.15
     disc(play, rect)
     renderer.render(scene, camera)
+    if (anchor && cord.visible && !tail.visible) {
+      // Project the end of the strain relief back out of the disc's overscan.
+      anchorPoint.set(0, -0.286, 0)
+      cord.localToWorld(anchorPoint).project(camera)
+      anchor(
+        'cable',
+        0.5 + anchorPoint.x * (extent === 1 ? 1.5 : 0.5),
+        0.5 - anchorPoint.y * (extent === -1 ? 1.5 : 0.5),
+      )
+    }
     if (anchor && (!play || play.stage === 2)) {
       anchorPoint.set(-1.222, -1.058, 1.284)
       face.localToWorld(anchorPoint).project(camera)

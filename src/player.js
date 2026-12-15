@@ -235,6 +235,7 @@ export function initPlayer(machine, viewer, reduced, arrive) {
     }
     select(index, false)
     background.forEach((el) => (el.inert = true))
+    deck.classList.remove('launching')
     deck.hidden = false
     play.hidden = cue.hidden = true
     play.setAttribute('aria-label', 'Press the TV power button to play ' + projects[index].title)
@@ -248,7 +249,7 @@ export function initPlayer(machine, viewer, reduced, arrive) {
     if (!session) return
     const elapsed = session.fast || reduced.matches ? 2540 : Math.max(0, ms - session.start)
     const launch = session.launch == null ? 0 : Math.max(0, ms - session.launch)
-    if (session.launch != null && (launch >= 1000 || reduced.matches)) return finish(true, !reduced.matches)
+    if (session.launch != null && (launch >= 510 || reduced.matches)) return finish(true, !reduced.matches)
     const stage = session.launch != null ? 3 : elapsed < 1410 ? 0 : elapsed < 2540 ? 1 : 2
     if (stage === 2 && session.stage === 2) return
     if (stage !== session.stage) {
@@ -274,8 +275,8 @@ export function initPlayer(machine, viewer, reduced, arrive) {
       flight: smooth(elapsed / 940),
       feed: smooth((elapsed - 955) / 460),
       read: clamp((elapsed - 1410) / 1130),
-      zoom: smooth((launch - 150) / 850),
-      load: smooth(launch / 445),
+      press: Math.sin(Math.PI * clamp(launch / 275)),
+      load: smooth((launch - 145) / 330),
     })
   }
   projects.forEach((data, i) => {
@@ -317,7 +318,7 @@ export function initPlayer(machine, viewer, reduced, arrive) {
   play.onclick = () => {
     if (!session || session.stage !== 2 || session.launch != null) return
     session.launch = performance.now()
-    play.hidden = cue.hidden = true
+    deck.classList.add('launching')
     chime(2)
   }
   window.addEventListener('keydown', (event) => {

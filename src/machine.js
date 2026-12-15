@@ -1,3 +1,4 @@
+import { initLead } from './lead.js'
 import { showDisc } from './monitor.js'
 import { chime } from './sound.js'
 import { clamp, mix, pose, smooth } from './pose.js'
@@ -13,6 +14,7 @@ export function initMachine(reduced, travel, spill, choose) {
   const objects = document.querySelector('.objects')
 
   const sound = document.querySelector('#sound')
+  const lead = initLead(sound, reduced)
   const parts = Object.fromEntries(
     [...document.querySelectorAll('.prop')].map((button) => [button.dataset.object, button]),
   )
@@ -34,6 +36,7 @@ export function initMachine(reduced, travel, spill, choose) {
   }
   let focus = ''
   function anchor(name, x, y) {
+    if (name === 'cable') return lead.anchor(x, y)
     const control = name === 'power' ? power : parts[name]
     if (!control) return
     control.style.left = x * 100 + '%'
@@ -44,6 +47,8 @@ export function initMachine(reduced, travel, spill, choose) {
     }
   }
   function defaultAnchors() {
+    if (current === 2) lead.anchor(0.782265, 0.57606)
+    if (current === 4) lead.anchor(0.733764, 0.640557)
     const powerXY = [[0.3817, 0.5162], null, [0.32255, 0.61198], [0.40985, 0.5639], [0.25881, 0.58776]][
       current
     ]
@@ -252,8 +257,7 @@ export function initMachine(reduced, travel, spill, choose) {
       document.documentElement.style.setProperty('--tv-size', machine.offsetWidth * 1.14 + 'px')
       x = mix(x, 0.5, play.center)
       y = mix(y, 0.5, play.center)
-      const cover = Math.max(innerWidth * 2.85, innerHeight * 4.2) / machine.offsetWidth
-      zoom = mix(1 + 0.14 * play.center, cover, Math.pow(play.zoom, 2.1))
+      zoom = 1 + 0.14 * play.center
     }
     machine.style.transform =
       'translate3d(calc(' +
@@ -289,6 +293,10 @@ export function initMachine(reduced, travel, spill, choose) {
   }
 
   function update(t, dt, dirty) {
+    updateModel(t, dt, dirty)
+    lead.draw(position, state.spin, dt, play?.load || 0)
+  }
+  function updateModel(t, dt, dirty) {
     const since = performance.now() - switched
     const press = reduced.matches ? 1 : clamp(since / 335)
     const brightness = awake ? smooth(press) : 1 - smooth(press)
@@ -337,7 +345,7 @@ export function initMachine(reduced, travel, spill, choose) {
         ...state,
         t,
         brightness,
-        depressed: Math.sin(Math.PI * clamp(press * 2)),
+        depressed: play?.press ?? Math.sin(Math.PI * clamp(press * 2)),
         play,
         preview,
         step,

@@ -214,10 +214,19 @@ function visitTimeline(replay = false) {
     window.scrollTo(0, height * position)
     compose(position)
   }
-  travel.start(() => {
-    dirty = true
-    if (!replay) navigate(1)
-  })
+  travel.start(
+    () => {
+      // Swap cameras while the star covers the viewport.
+      position = replay ? 3 : 1
+      window.scrollTo({ top: chapters[position].offsetTop, behavior: 'instant' })
+      compose(position)
+      machine.update(reduced.matches ? 0 : performance.now() / 1000, 16, true)
+    },
+    () => {
+      dirty = true
+      settle()
+    },
+  )
 }
 get('#replay').onclick = () => visitTimeline(true)
 function navigate(index) {
@@ -359,7 +368,8 @@ function tick(ms) {
   last = ms
   if (travel.open()) {
     const redraw = travel.tick(ms)
-    if (redraw || dirty) journey.draw(ms, 0.485, true, travel.distance())
+    if (redraw || dirty)
+      journey.draw(ms, travel.warp() >= 0.6 ? position : 0.485, true, travel.distance(), travel.warp())
     dirty = !travel.open()
     return
   }
@@ -414,4 +424,7 @@ function tick(ms) {
   }
   dirty = false
 }
+// A bookmarked chapter starts at its own camera pose, bypassing the intro.
+const initial = chapters.find((section) => '#' + section.id === location.hash)
+if (initial) window.scrollTo({ top: initial.offsetTop, behavior: 'instant' })
 tick(performance.now())

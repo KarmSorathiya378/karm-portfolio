@@ -1,7 +1,7 @@
 import { projects } from './content.js'
 import { drawSketch } from './art.js'
 import { clamp, smooth } from './pose.js'
-import { chime } from './sound.js'
+import { chime, whoosh } from './sound.js'
 
 const order = [1, 2, 0, 3, 4]
 const notes = [
@@ -113,31 +113,31 @@ export function drawMemories(ctx, w, h, distance) {
 
 export function initTravel(reduced) {
   const dialog = document.querySelector('#travel')
-  const hold = document.querySelector('#hold')
-  const track = document.querySelector('#track')
-  const duration = 15500
-  let paused, done, last, progress, goal, previous, changed
-  function pause(value) {
-    paused = value
-    hold.setAttribute('aria-label', paused ? 'Resume flight' : 'Pause flight')
-    hold.classList.toggle('paused', paused)
-  }
-  function start(callback) {
+  const duration = 12200
+  let paused, onCover, onEnd, last, progress, goal, previous, changed, warp
+  function start(cover, done) {
     prepare()
-    done = callback
-    progress = goal = 0
+    onCover = cover
+    onEnd = done
+    progress = goal = warp = 0
     previous = -1
     last = performance.now()
     changed = true
     dialog.showModal()
-    pause(reduced.matches)
+    paused = reduced.matches
+  }
+  function arrive() {
+    onCover?.()
+    onCover = null
   }
   function finish() {
     if (!dialog.open) return
+    arrive()
     dialog.close()
-    done()
+    onEnd()
   }
   function move(n) {
+    if (warp) return
     goal = clamp(goal + n)
     if (reduced.matches) progress = goal
     changed = true
@@ -146,12 +146,23 @@ export function initTravel(reduced) {
     e.preventDefault()
     finish()
   }
-  document.querySelector('#skip-travel').onclick = () => finish()
-  hold.onclick = () => pause(!paused)
   dialog.onkeydown = (e) => {
+    if (e.key === ' ' && !warp && !reduced.matches) {
+      e.preventDefault()
+      if (!e.repeat) paused = !paused
+      return
+    }
+    if (['End', 'Enter'].includes(e.key)) {
+      e.preventDefault()
+      move(1)
+      return
+    }
     if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return
     e.preventDefault()
     if (!e.repeat) move(['ArrowRight', 'ArrowDown'].includes(e.key) ? 0.16 : -0.16)
+  }
+  dialog.onclick = () => {
+    if (reduced.matches) move(0.2)
   }
   dialog.addEventListener(
     'wheel',
@@ -174,18 +185,28 @@ export function initTravel(reduced) {
   function tick(ms) {
     const dt = Math.max(0, Math.min(120, ms - last))
     last = ms
-    if (!paused && !document.hidden) goal = clamp(goal + dt / duration)
+    if (document.hidden) return false
+    if (warp) {
+      warp = clamp(warp + dt / 1370)
+      if (warp >= 0.6) arrive()
+      if (warp === 1) finish()
+      return true
+    }
+    if (!paused) goal = clamp(goal + dt / duration)
     if (!changed && paused && Math.abs(goal - progress) < 0.0002) return false
     changed = false
-    progress += (goal - progress) * (1 - Math.exp(-dt / 130))
-    if (goal === 1 && progress > 0.999) {
-      finish()
-      return false
+    progress += (goal - progress) * (1 - Math.exp(-dt / 120))
+    if (goal === 1 && progress > 0.997) {
+      if (reduced.matches) {
+        finish()
+        return false
+      }
+      whoosh('enter')
+      warp = 0.001
     }
     const current = Math.min(4, Math.floor(progress * 5))
     if (current !== previous) chime((previous = current))
-    track.style.setProperty('--flight', progress)
     return true
   }
-  return { start, tick, open: () => dialog.open, distance: () => progress * 5.55 - 0.65 }
+  return { start, tick, warp: () => warp, open: () => dialog.open, distance: () => progress * 5.55 - 0.65 }
 }
