@@ -1,179 +1,205 @@
 import { profile } from './content.js'
-import { fly, resizeFlight } from './flight.js'
-import { chime, initAudio } from './sound.js'
 import { initProjects } from './projects.js'
-import { initStudio } from './studio.js'
+import { initAudio, chime } from './sound.js'
+import { initMachine } from './machine.js'
 
-const get = selector => document.querySelector(selector)
-const chapters = [...document.querySelectorAll('.chapter')]
-const frames = chapters.map(section => section.querySelector('.frame'))
-const nav = [...document.querySelectorAll('nav a')]
+const get = (selector) => document.querySelector(selector)
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+const chapters = [...document.querySelectorAll('main section')]
+const frames = chapters.map((section) => section.querySelector('.stage'))
+const links = [...document.querySelectorAll('nav a')]
+const markers = [...document.querySelectorAll('.steps a')]
 const explore = get('.explore')
-const track = get('.track i')
 const viewer = get('#project')
-const mouse = {x: 0, y: 0}
-const target = {x: 0, y: 0}
+const machine = initMachine(reduced)
+const projects = initProjects(reduced)
+const root = document.documentElement
+const colors = [
+  [247, 245, 239],
+  [194, 198, 251],
+  [26, 26, 25],
+  [255, 221, 166],
+  [255, 104, 48],
+]
+const labels = ['Scroll to explore', 'Selected work', 'About me', 'Get in touch', 'Back to top']
+let height = chapters[0].offsetHeight
 let active = -1
-let height
+let last = 0
 let dirty = true
 let position
-let lastTime = 0
 
-document.title = profile.name + ' — ' + profile.role
-get('[data-name]').textContent = profile.firstName
-get('#intro-line').textContent = profile.intro
-get('#story-title').textContent = profile.storyTitle
-get('#story-line').textContent = profile.story
-get('#contact-note').textContent = profile.contactNote || ''
-get('#mailto').href = 'mailto:' + profile.email
+initAudio(get('#sound'))
+get('#contact-note').textContent = profile.contactNote
 get('#mailto').textContent = profile.email
-let clearStatus
-get('#copy-email').addEventListener('click', async () => {
+get('#github').href = profile.github
+get('#mailto').href = 'mailto:' + profile.email
+let timer
+get('#copy-email').onclick = async () => {
   const status = get('#copied')
-  clearTimeout(clearStatus)
+  clearTimeout(timer)
   try {
     await navigator.clipboard.writeText(profile.email)
     status.textContent = 'Copied!'
   } catch {
-    const selection = window.getSelection()
-    selection.selectAllChildren(get('#mailto'))
+    getSelection().selectAllChildren(get('#mailto'))
     status.textContent = 'Email selected'
   }
-  clearStatus = setTimeout(() => status.textContent = '', 2200)
-})
-
-initAudio(get('#sound'))
-const projects = initProjects(reduced)
-const studio = initStudio(reduced)
-function resize() {
-  height = chapters[0].getBoundingClientRect().height
-  resizeFlight()
-  dirty = true
+  timer = setTimeout(() => (status.textContent = ''), 2000)
 }
-resize()
-window.addEventListener('resize', resize)
-window.addEventListener('scroll', () => dirty = true, { passive: true })
-reduced.addEventListener('change', () => dirty = true)
-window.addEventListener('pointermove', event => {
-  if (event.pointerType !== 'mouse' || event.target.closest('.spot')) return
-  target.x = event.clientX / innerWidth * 2 - 1
-  target.y = event.clientY / innerHeight * 2 - 1
-})
-document.addEventListener('pointerleave', () => target.x = target.y = 0)
 
-const links = ['Scroll to explore', 'Selected work', 'About me', 'Get in touch', 'Back to top']
 function enter(index) {
   if (active >= 0) chime(index)
   active = index
   chapters.forEach((section, i) => {
     section.classList.toggle('active', i === index)
     section.inert = i !== index
+    if (i === index) markers[i].setAttribute('aria-current', 'step')
+    else markers[i].removeAttribute('aria-current')
   })
-  const current = index === 1 ? '#home' : '#' + chapters[index].id
-  for (const link of nav) {
-    if (link.hash === current) link.setAttribute('aria-current', 'page')
+  for (const link of links) {
+    if (link.hash === '#' + chapters[index].id) link.setAttribute('aria-current', 'location')
     else link.removeAttribute('aria-current')
   }
-  explore.href = '#' + chapters[(index + 1) % chapters.length].id
+  explore.hash = chapters[(index + 1) % chapters.length].id
   explore.classList.toggle('top', index === chapters.length - 1)
-  get('#explore-label').textContent = links[index]
-  get('#current').textContent = '0' + (index + 1)
-  if (index >= 2) studio.load()
+  get('#explore-label').textContent = labels[index]
+  root.style.setProperty('--fg', index === 2 ? 'var(--paper)' : 'var(--ink)')
+  root.style.setProperty('--accent', index === 4 ? 'var(--paper)' : 'var(--orange)')
+  const meta = get('meta[name="theme-color"]')
+  meta.content = 'rgb(' + colors[index].join(',') + ')'
 }
 
-function navigate(destination) {
-  destination.scrollIntoView({behavior: reduced.matches ? 'instant' : 'smooth'})
+function smooth(value) {
+  const s = Math.min(1, Math.max(0, value))
+  return s * s * (3 - 2 * s)
 }
 
-for (const link of document.querySelectorAll('a[href^="#"]')) {
-  link.addEventListener('click', event => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-    event.preventDefault()
-    navigate(get(link.hash))
-  })
-}
-
-// A single wheel notch can be smaller than the browser's snap threshold.
-// Group trackpad momentum into one gesture, leaving touch scrolling native.
-let wheelDistance = 0
-let previousWheel = -Infinity
-let lastStep = -Infinity
-window.addEventListener('wheel', event => {
-  if (viewer.open || event.ctrlKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return
-  event.preventDefault()
-  const now = performance.now()
-  const pause = now - previousWheel
-  previousWheel = now
-  if (pause > 140 || wheelDistance * event.deltaY < 0) wheelDistance = 0
-  if (now - lastStep < 540 || (pause < 110 && now - lastStep < 1100)) return
-  wheelDistance += event.deltaY * (event.deltaMode === 0 ? 1 : 34)
-  if (Math.abs(wheelDistance) < 28) return
-  const next = chapters[active + Math.sign(wheelDistance)]
-  if (next) navigate(next)
-  lastStep = now
-  wheelDistance = 0
-}, {passive: false})
-
-let swipe
-window.addEventListener('touchstart', event => {
-  swipe = !viewer.open && event.touches.length === 1
-    ? { y: event.touches[0].clientY, index: active }
-    : null
-}, {passive: true})
-window.addEventListener('touchend', event => {
-  if (!swipe || event.touches.length || viewer.open) return
-  const distance = swipe.y - event.changedTouches[0].clientY
-  const next = chapters[swipe.index + Math.sign(distance)]
-  swipe = null
-  if (next && Math.abs(distance) > Math.min(68, height * .13)) {
-    requestAnimationFrame(() => navigate(next))
-  }
-}, {passive: true})
-
-window.addEventListener('keydown', event => {
-  if (viewer.open || event.metaKey || event.altKey || event.ctrlKey) return
-  if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
-  event.preventDefault()
-  const next = chapters[active + (event.key === 'ArrowUp' ? -1 : 1)]
-  if (next && !event.repeat) navigate(next)
-})
-
-function updateScenes(p, still) {
-  const index = Math.round(p)
-  if (active !== index) enter(index)
-  track.style.transform = 'scaleX(' + (p + 1) / chapters.length + ')'
+function compose(progress) {
+  const nearest = Math.round(progress)
+  if (active !== nearest) enter(nearest)
+  const left = Math.min(chapters.length - 2, Math.floor(progress))
+  const blend = smooth((progress - left - 0.18) / 0.64)
+  const color = colors[left].map((start, i) => Math.round(start + (colors[left + 1][i] - start) * blend))
+  root.style.setProperty('--bg', 'rgb(' + color.join(',') + ')')
   frames.forEach((frame, i) => {
-    const offset = i - p
-    const distance = Math.abs(offset)
-    const opacity = still ? Number(i === index) : Math.min(1, Math.max(0, (0.59 - distance) * 2.55))
-    frame.style.visibility = opacity ? 'visible' : 'hidden'
-    frame.style.opacity = opacity
-    if (opacity) frame.style.transform = still ? '' : 'translate3d(0,' + offset * 36 + 'vh,0)'
+    const offset = i - progress
+    const alpha = 1 - smooth((Math.abs(offset) - 0.16) / 0.36)
+    frame.style.visibility = alpha > 0.001 ? 'visible' : 'hidden'
+    frame.style.opacity = alpha
+    if (alpha > 0) frame.style.transform = 'translateY(' + offset * 46 + 'svh)'
+  })
+  machine.arrange(progress, nearest, blend, left)
+}
+
+function measure() {
+  const previousHeight = height
+  height = chapters[0].offsetHeight
+  if (active >= 0 && previousHeight !== height) window.scrollTo(0, chapters[destination ?? active].offsetTop)
+  dirty = true
+}
+window.addEventListener('resize', measure)
+reduced.addEventListener('change', measure)
+window.addEventListener('scroll', () => (dirty = true), { passive: true })
+
+// Native scrolling keeps the virtual camera attached to the page, including
+// on touch screens. Settle between scenes only after the gesture ends.
+let settleTimer
+let touching = false
+let destination = null
+function navigate(index) {
+  if (!chapters[index]) return
+  clearTimeout(settleTimer)
+  destination = index
+  window.scrollTo({ top: chapters[index].offsetTop, behavior: reduced.matches ? 'instant' : 'smooth' })
+}
+for (const link of document.querySelectorAll('a[href^="#"]')) {
+  link.addEventListener('click', (event) => {
+    if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
+    event.preventDefault()
+    navigate(chapters.indexOf(get(link.hash)))
   })
 }
+window.addEventListener('keydown', (event) => {
+  if (viewer.open || event.metaKey || event.ctrlKey || event.altKey) return
+  if (event.key === 'Home' || event.key === 'End') {
+    event.preventDefault()
+    navigate(event.key === 'Home' ? 0 : chapters.length - 1)
+    return
+  }
+  if (event.key === ' ') destination = null
+  const keys = { ArrowUp: -1, ArrowDown: 1, PageUp: -1, PageDown: 1 }
+  if (!Object.hasOwn(keys, event.key)) return
+  event.preventDefault()
+  if (!event.repeat) navigate(active + keys[event.key])
+})
+let startIndex = 0
+window.addEventListener(
+  'touchstart',
+  () => {
+    touching = true
+    destination = null
+    startIndex = active
+    clearTimeout(settleTimer)
+  },
+  { passive: true },
+)
+function settle() {
+  clearTimeout(settleTimer)
+  if (viewer.open || touching) return
+  settleTimer = setTimeout(() => {
+    const location = Math.max(0, Math.min(chapters.length - 1, scrollY / height))
+    const nearest = Math.round(location)
+    const travel = location - startIndex
+    // Slow frames during a multi-chapter jump can outlast the idle timer.
+    // Keep the clicked destination until arrival or a new user gesture.
+    if (destination !== null && Math.abs(scrollY - chapters[destination].offsetTop) > 1) return
+    if (destination === null && Math.abs(travel) > Math.min(0.072, 54 / height) && Math.abs(travel) < 0.5) {
+      navigate(startIndex + Math.sign(travel))
+    } else if (Math.abs(scrollY - chapters[nearest].offsetTop) > 1) {
+      navigate(nearest)
+    } else {
+      destination = null
+      startIndex = nearest
+      const hash = nearest ? '#' + chapters[nearest].id : ''
+      if (window.location.hash !== hash)
+        history.replaceState(null, '', window.location.pathname + window.location.search + hash)
+    }
+  }, 160)
+}
+window.addEventListener(
+  'touchend',
+  () => {
+    touching = false
+    settle()
+  },
+  { passive: true },
+)
+window.addEventListener('touchcancel', () => (touching = false))
+window.addEventListener('scroll', settle, { passive: true })
+window.addEventListener(
+  'wheel',
+  () => {
+    if (destination !== null) {
+      destination = null
+      startIndex = active
+    }
+  },
+  { passive: true },
+)
 
 function tick(ms) {
   requestAnimationFrame(tick)
-  const dt = Math.min(60, ms - lastTime)
-  const still = reduced.matches
+  const dt = Math.min(100, ms - last)
   if (dt < 14 && !dirty) return
-  lastTime = ms
-  const time = still ? 0 : ms / 1000
-  const expected = Math.max(0, Math.min(chapters.length - 1, scrollY / height))
-  const settled = position === expected
-  if (still || position === undefined || Math.abs(expected - position) < .0005) position = expected
-  else position += (expected - position) * (1 - Math.exp(-dt / 66))
-  if (dirty || !settled) updateScenes(position, still)
-  for (const key of ['x','y']) {
-    const delta = target[key] - mouse[key]
-    if (still) mouse[key] = 0
-    else if (Math.abs(delta) < .002) mouse[key] = target[key]
-    else mouse[key] += delta * (1 - Math.exp(-dt / 110))
-  }
-  if (!viewer.open && (!still || dirty)) fly(position, time, mouse, still)
-  if (Math.abs(position - 2) < .64 || viewer.open) projects.draw(time, dirty)
-  if (Math.abs(position - 3) < .65) studio.draw(time, mouse, dirty)
+  last = ms
+  const raw = Math.min(chapters.length - 1, Math.max(0, scrollY / height))
+  const moving = position !== raw
+  if (reduced.matches || position === undefined || Math.abs(position - raw) < 0.0005) position = raw
+  else position += (raw - position) * (1 - Math.exp(-dt / 68))
+  if (moving || dirty) compose(reduced.matches ? Math.round(position) : position)
+  const t = reduced.matches ? 0 : ms / 1000
+  if (viewer.open) projects.draw(t, dirty)
+  if (!viewer.open) machine.update(t, dt, dirty || moving)
   dirty = false
 }
 tick(performance.now())
