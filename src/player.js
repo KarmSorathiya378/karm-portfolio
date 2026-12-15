@@ -120,10 +120,17 @@ export function initPlayer(machine, viewer, reduced, arrive) {
   const discs = document.querySelector('#discs')
   const skip = document.querySelector('#skip')
   const status = document.querySelector('#player-status')
+  const deck = document.querySelector('#deck')
+  const eject = document.querySelector('#eject')
+  const play = document.querySelector('#play')
+  const cue = deck.querySelector('.cue')
+  const background = [...document.querySelectorAll('header,main,footer,#machine')]
   let session
   function finish(open, throughScreen = false) {
     const { index, canvas, button } = session
     session = null
+    background.forEach((el) => (el.inert = false))
+    deck.hidden = true
     machine.playback(null)
     button.classList.remove('selected')
     document.body.classList.remove('reading')
@@ -149,7 +156,10 @@ export function initPlayer(machine, viewer, reduced, arrive) {
       origin: { x: r.x + r.width / 2, y: r.y + r.height / 2, size: canvas.offsetWidth },
       stage: -1,
     }
-    if (reduced.matches) return finish(true)
+    background.forEach((el) => (el.inert = true))
+    deck.hidden = false
+    play.hidden = cue.hidden = true
+    play.setAttribute('aria-label', 'Play ' + projects[index].title)
     chime(index)
     document.body.classList.add('reading')
     button.classList.add('selected')
@@ -158,19 +168,26 @@ export function initPlayer(machine, viewer, reduced, arrive) {
   }
   function tick(ms) {
     if (!session) return
-    const elapsed = Math.max(0, ms - session.start)
-    if (elapsed >= 3250 || reduced.matches) return finish(true, !reduced.matches)
-    const stage = elapsed < 1410 ? 0 : elapsed < 2200 ? 1 : elapsed < 2590 ? 2 : 3
+    const elapsed = session.fast || reduced.matches ? 2540 : Math.max(0, ms - session.start)
+    const launch = session.launch == null ? 0 : Math.max(0, ms - session.launch)
+    if (session.launch != null && (launch >= 1000 || reduced.matches)) return finish(true, !reduced.matches)
+    const stage = session.launch != null ? 3 : elapsed < 1410 ? 0 : elapsed < 2540 ? 1 : 2
+    if (stage === 2 && session.stage === 2) return
     if (stage !== session.stage) {
       const title = projects[session.index].title
       status.textContent = [
         'Inserting ' + title,
-        'Disc detected. Reading ' + title,
-        title + ' ready',
+        'Reading ' + title,
+        title + ' ready. Press Play to open.',
         'Opening ' + title,
       ][stage]
       if (stage === 1) whoosh('drive')
-      if (stage === 2) chime(4)
+      if (stage === 2) {
+        chime(4)
+        skip.hidden = true
+        play.hidden = cue.hidden = false
+        play.focus({ preventScroll: true })
+      }
       session.stage = stage
     }
     machine.playback({
@@ -178,9 +195,9 @@ export function initPlayer(machine, viewer, reduced, arrive) {
       center: smooth(elapsed / 930),
       flight: smooth(elapsed / 940),
       feed: smooth((elapsed - 955) / 460),
-      read: clamp((elapsed - 1410) / 790),
-      zoom: smooth((elapsed - 2550) / 700),
-      load: smooth((elapsed - 2510) / 445),
+      read: clamp((elapsed - 1410) / 1130),
+      zoom: smooth((launch - 150) / 850),
+      load: smooth(launch / 445),
     })
   }
   projects.forEach((data, i) => {
@@ -203,7 +220,18 @@ export function initPlayer(machine, viewer, reduced, arrive) {
     discs.append(button)
     document.fonts.ready.then(() => printDisc(canvas, i))
   })
-  skip.onclick = () => finish(true)
+  skip.onclick = () => {
+    if (session) session.fast = true
+  }
+  eject.onclick = () => {
+    if (session) finish(false)
+  }
+  play.onclick = () => {
+    if (!session || session.stage !== 2 || session.launch != null) return
+    session.launch = performance.now()
+    play.hidden = cue.hidden = true
+    chime(2)
+  }
   window.addEventListener('keydown', (event) => {
     if (!session) return
     if (event.key === 'Escape') {
@@ -211,8 +239,15 @@ export function initPlayer(machine, viewer, reduced, arrive) {
       finish(false)
     } else if (event.key === 'Tab') {
       event.preventDefault()
-      skip.focus()
+      const active = skip.hidden ? play : skip
+      if (document.activeElement !== eject || active.hidden) eject.focus()
+      else active.focus()
     }
   })
-  return { tick, choose, busy: () => !!session }
+  return {
+    tick,
+    choose,
+    waiting: () => session?.stage === 2 && session.launch == null,
+    busy: () => !!session,
+  }
 }

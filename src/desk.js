@@ -2,7 +2,10 @@ import * as T from 'three'
 
 // All props use the same studio lighting as the computer. Each moving object
 // has its own pivot and an anchor that can be projected into screen space.
-export function makeDesk(root, { finish, group, mesh, cylinder, box, ring, spark, tube, label, batchPart }) {
+export function makeDesk(
+  root,
+  { finish, group, mesh, cylinder, box, ring, promptMark, tube, label, batchPart },
+) {
   const desk = group(root, 0, -1.61, 0)
   const slab = group(desk)
   const cream = finish(0xfff4d8, 0.17)
@@ -91,6 +94,13 @@ export function makeDesk(root, { finish, group, mesh, cylinder, box, ring, spark
   box(keys, indigo, 0, 0.125, 0, 3.98, 0.242, 1.51, 0.115)
   box(keys, lilac, 0, 0.224, 0, 3.93, 0.151, 1.46, 0.075)
   box(keys, ink, 0, 0.303, 0, 3.76, 0.035, 1.31, 0.017)
+  const legends = document.createElement('canvas')
+  legends.width = 1200
+  legends.height = 400
+  const pen = legends.getContext('2d')
+  pen.font = 'bold 51px monospace'
+  pen.textAlign = 'center'
+  pen.fillStyle = '#342750'
   for (let row = 0; row < 4; row++) {
     const grid = [
       [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
@@ -114,10 +124,17 @@ export function makeDesk(root, { finish, group, mesh, cylinder, box, ring, spark
                 ? pool
                 : ivory
       box(keys, shade, x + width / 2, y, z, width - 0.028, 0.198, 0.279, 0.045)
-      if (units === 1 && row !== 3)
-        box(keys, indigo, x + width / 2 - 0.034, y + 0.101, z - 0.028, 0.063, 0.006, 0.024)
+      const legend = ['>QWERTYUIOP←', '↑ASDFGHJKL↵', '↑ZXCVBNM.↵', '⌘◇◁ ▷←↓→'][row][i]
+      pen.fillText(legend, 600 + ((x + width * 0.5) * 100) / 0.307, 64 + row * 100)
       x += width
     })
+  }
+  const decal = finish(0xffffff, 0.16, 4, 0, new T.CanvasTexture(legends))
+  for (let row = 0; row < 4; row++) {
+    const plane = new T.PlaneGeometry(3.684, 0.312)
+    const uv = plane.attributes.uv
+    for (let v = 0; v < uv.count; v++) uv.setY(v, (uv.getY(v) + 3 - row) / 4)
+    mesh(keys, plane, decal, 0, 0.49 + (3 - row) * 0.025, (row - 1.5) * 0.312).rotation.x = -Math.PI / 2
   }
   tube(
     slab,
@@ -247,7 +264,7 @@ export function makeDesk(root, { finish, group, mesh, cylinder, box, ring, spark
   ring(mug, tangelo, 0.556, 0.641, 0, 0.354, 0.083)
   const print = group(mug, 0.192, 0.597, 0.493)
   print.rotation.y = 0.371
-  spark(print, ivory, 0, 0, 0.018, 0.241)
+  promptMark(print, ivory, 0, 0, 0.018, 0.241)
   for (const part of [slab, pivot, sprout]) batchPart(part)
   return {
     desk,

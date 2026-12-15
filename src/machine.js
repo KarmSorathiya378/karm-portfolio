@@ -1,4 +1,4 @@
-import { showDisc } from './monitor.js'
+import { showDisc, showTyping } from './monitor.js'
 import { chime } from './sound.js'
 import { clamp, mix, pose, smooth } from './pose.js'
 
@@ -54,7 +54,6 @@ export function initMachine(reduced, travel, spill, choose) {
   }
   parts.sound.onclick = () => sound.click()
   parts.plant.onclick = () => (current === 3 ? chooseSketch(2) : travel(3))
-  parts.keys.onclick = () => (current === 3 ? chooseSketch(sketch === 1 ? 0 : 1) : travel(1))
   parts.mug.onclick = () => spill(parts.mug)
   const shadow = document.querySelector('.shadow')
   const timeline = document.querySelector('#timeline')
@@ -197,7 +196,7 @@ export function initMachine(reduced, travel, spill, choose) {
       loadAngles()
     }
   }
-  load()
+  const ready = load()
   canvas.addEventListener('webglcontextlost', () => {
     render = null
     poster.hidden = false
@@ -214,7 +213,6 @@ export function initMachine(reduced, travel, spill, choose) {
       focus = ''
       if (current === 0 || current === 3) {
         propLabel('plant', current === 3 ? 'Play Bloom' : 'My sketches')
-        propLabel('keys', current === 3 ? 'Orbit / Waves' : 'Look inside')
       }
     }
     state.frame = Math.round(p * 8)
@@ -229,6 +227,7 @@ export function initMachine(reduced, travel, spill, choose) {
     let zoom =
       1 + Math.pow(dive, 3) * (compact.matches ? 3.5 : 4.1) + Math.sin(Math.abs(p - nearest) * Math.PI) * 0.06
     if (play) {
+      document.documentElement.style.setProperty('--tv-size', machine.offsetWidth * 1.14 + 'px')
       x = mix(x, 0.5, play.center)
       y = mix(y, 0.5, play.center)
       const cover = Math.max(innerWidth * 2.85, innerHeight * 4.2) / machine.offsetWidth
@@ -266,7 +265,33 @@ export function initMachine(reduced, travel, spill, choose) {
     changed = true
   }
 
+  let typed = null
+  function type(value) {
+    typed = value
+    changed = true
+    if (typed === null) {
+      fallback.hidden = true
+      arrange(position, current, 0, current)
+    }
+  }
   function update(t, dt, dirty) {
+    if (typed !== null) {
+      if (!dirty && !changed) return
+      changed = false
+      machine.style.transform = 'translate3d(calc(50vw - 50%),calc(36svh - 50%),0)'
+      if (render) {
+        render({ mode: 'typing', typed, yaw: 0, pitch: 0, roll: 0 })
+        poster.hidden = true
+        showed = true
+        fallback.hidden = true
+      } else {
+        if (poster.getAttribute('src') !== '/bot/type.webp') poster.src = '/bot/type.webp'
+        fallback.hidden = false
+        showTyping(fallback.getContext('2d'), typed)
+      }
+      return
+    }
+    if (play?.stage === 2 && !dirty && !changed) return
     const turning = Math.abs(step - phase) > 0.002
     if (!turning || reduced.matches) phase = step
     else phase += (step - phase) * (1 - Math.exp(-dt / 206))
@@ -374,5 +399,5 @@ export function initMachine(reduced, travel, spill, choose) {
       }
     }
   }
-  return { arrange, update, tip, playback, preview: previewDisc }
+  return { arrange, update, tip, ready, type, playback, preview: previewDisc }
 }

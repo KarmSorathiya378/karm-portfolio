@@ -24,15 +24,25 @@
           stroke-linejoin="round"
         />
       </symbol>
-      <symbol id="spark" viewBox="0 0 100 100">
+      <symbol id="prompt" viewBox="0 0 40 40">
+        <rect width="40" height="40" rx="11" fill="currentColor" />
         <path
-          d="M50 1v98M1 50h98M25 7l50 86M7 25l86 50M75 7 25 93M93 25 7 75"
-          stroke="currentColor"
-          stroke-width="12.7"
+          d="M10 12l8 8-8 8m11-1h9"
+          stroke="#fff8e6"
+          stroke-width="4"
           fill="none"
+          stroke-linejoin="round"
+          stroke-linecap="round"
         />
       </symbol>
     </svg>
+    <div id="startup" hidden aria-hidden="true">
+      <div class="boot-icon">
+        <svg><use href="#prompt" /></svg>
+      </div>
+      <strong>Karm Sorathiya</strong>
+      <div class="boot-strip"></div>
+    </div>
     <div class="paper" aria-hidden="true">
       <div class="aurora"></div>
       <canvas id="sky"></canvas>
@@ -78,10 +88,9 @@
               </svg>
             </div>
             <h1 id="identity">
-              Karm<svg class="asterisk" aria-hidden="true"><use href="#spark" /></svg><br />Sorathiya<span
-                class="period"
-                >.</span
-              >
+              Karm<button type="button" id="keycap" aria-label="Open the keyboard" title="Type on the TV">
+                <svg aria-hidden="true"><use href="#prompt" /></svg></button
+              ><br />Sorathiya<span class="period">.</span>
             </h1>
             <p>I design what you see and build what makes it work.</p>
             <a href="#inside" class="action"
@@ -94,7 +103,7 @@
         <div class="stage reverse">
           <div class="copy">
             <div class="eyebrow">
-              <svg><use href="#spark" /></svg> Inside the process
+              <svg><use href="#prompt" /></svg> Inside the process
             </div>
             <h2 id="process">From sketch <br />to screen<span class="period">.</span></h2>
             <div id="timeline" role="group" aria-label="Follow a project from sketch to screen">
@@ -121,7 +130,7 @@
         <div class="stage">
           <div class="copy">
             <div class="eyebrow">
-              <svg><use href="#spark" /></svg> Selected work
+              <svg><use href="#prompt" /></svg> Selected work
             </div>
             <h2 id="work-title">Pick a disc<span class="period">.</span></h2>
             <div id="discs" role="group" aria-label="Choose a disc to play on the TV"></div>
@@ -132,17 +141,21 @@
         <div class="stage reverse">
           <div class="copy">
             <div class="eyebrow">
-              <svg><use href="#spark" /></svg> About me
+              <svg><use href="#prompt" /></svg> About me
             </div>
             <h2 id="about-title">After hours.</h2>
             <p>
-              I keep a little sketchbook in code. Tap the keys, the flower or the screen to play with light.
+              I like taking computers apart, even in a browser. I build interactive hardware labs with React
+              and Three.js. When I’m off the clock, I draw with code.
             </p>
             <div id="sketches" role="group" aria-label="Play a sketch">
               <button aria-pressed="true">Waves</button>
               <button aria-pressed="false">Orbit</button>
               <button aria-pressed="false">Bloom</button>
             </div>
+            <button id="replay" class="text-link">
+              Explore my project timeline <svg><use href="#arrow" /></svg>
+            </button>
           </div>
         </div>
       </section>
@@ -161,9 +174,18 @@
               </button>
               <span id="copied" role="status"></span>
             </div>
-            <a id="github" target="_blank" rel="noopener"
-              >Find me on GitHub <svg class="ne"><use href="#arrow" /></svg
-            ></a>
+            <div class="socials">
+              <a id="github" target="_blank" rel="noopener"
+                >GitHub <svg class="ne"><use href="#arrow" /></svg
+              ></a>
+              <a
+                id="linkedin"
+                href="https://www.linkedin.com/in/karm-sorathiya-b66214377"
+                target="_blank"
+                rel="noopener"
+                >LinkedIn <svg class="ne"><use href="#arrow" /></svg
+              ></a>
+            </div>
             <button id="signature" aria-label="Replay Karm Sorathiya’s signature">
               <svg
                 viewBox="0 0 490 268"
@@ -184,7 +206,7 @@
                     stroke-width="3.9"
                     d="M914 431 Q906 455 906 470 C942 435 975 362 1000 292 Q1011 263 964 315 C951 330 971 252 948 254 C928 254 911 300 928 307 C947 316 955 257 938 259 C925 261 907 292 916 295 C924 299 929 264 916 265 C906 265 885 308 904 299 C924 290 906 241 888 292 C894 268 884 250 870 280 Q867 257 855 266 Q829 279 817 269 Q809 266 765 272 C710 270 644 265 591 269"
                   />
-                  <path pathLength="1" stroke-width="3.6" d="M581 259 C693 256 858 246 1039 224" />
+                  <path pathLength="1" stroke-width="3.6" d="M1039 224 C858 246 693 256 581 259" />
                   <path
                     pathLength="1"
                     stroke-width="4.4"
@@ -207,8 +229,8 @@
       <button id="turn" aria-label="Spin the computer"></button>
       <div class="objects" hidden>
         <button class="prop" data-object="sound" aria-label="Toggle music"><span>Play music</span></button>
-        <button class="prop" data-object="keys" aria-label="Inside the computer">
-          <span>Look inside</span>
+        <button class="prop" data-object="keys" aria-label="Open the keyboard">
+          <span>Try typing</span>
         </button>
         <button class="prop" data-object="plant" aria-label="View my sketches">
           <span>My sketches</span>
@@ -234,9 +256,86 @@
     </div>
     <canvas id="passage" aria-hidden="true"></canvas>
     <div class="sr-only" role="status" id="player-status"></div>
-    <button id="skip" hidden>
-      Skip intro <svg><use href="#arrow" /></svg>
-    </button>
+    <div id="deck" hidden role="dialog" aria-modal="true" aria-label="Disc player">
+      <button id="eject" class="text-link">
+        <svg><use href="#arrow" /></svg> Eject disc
+      </button>
+      <button id="skip" class="text-link">
+        Skip loading <svg><use href="#arrow" /></svg>
+      </button>
+      <button id="play" hidden><span aria-hidden="true"></span>Play</button>
+      <div class="cue" hidden>
+        <svg
+          viewBox="0 0 62 59"
+          stroke="currentColor"
+          fill="none"
+          stroke-width="2.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M57 53C30 57 9 30 31 29S11 63 5 6m-2 16L5 5l16 7" /></svg
+        >Press play!
+      </div>
+    </div>
+    <dialog id="typing" aria-label="Type on the TV">
+      <div class="type-bar">
+        <button id="exit-typing" class="text-link">
+          <svg><use href="#arrow" /></svg> Back to desk
+        </button>
+        <button id="key-noise" aria-pressed="true">Key sounds on</button>
+      </div>
+      <div id="key-tray">
+        <div id="key-rows" role="group" aria-label="Mechanical keyboard"></div>
+        <div id="key-help">Use these keys or your keyboard</div>
+        <output class="sr-only" id="transcript" aria-live="polite"></output>
+      </div>
+    </dialog>
+    <dialog id="travel" aria-labelledby="stop-title">
+      <div class="travel-wrap">
+        <div class="travel-top">
+          <span><i></i>Project timeline</span>
+          <button id="skip-travel" class="text-link">
+            Skip timeline <svg><use href="#arrow" /></svg>
+          </button>
+        </div>
+        <div class="travel-body">
+          <div class="stop-copy" aria-live="polite">
+            <div id="stop-index"></div>
+            <h2 id="stop-title"></h2>
+            <p id="stop-info"></p>
+            <a id="stop-link" class="text-link" target="_blank" rel="noopener"
+              ><span></span> <svg class="ne"><use href="#arrow" /></svg
+            ></a>
+          </div>
+          <button type="button" id="slide" aria-haspopup="dialog">
+            <img alt="" id="stop-shot" />
+            <svg
+              class="expand"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path d="M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6" />
+            </svg>
+          </button>
+        </div>
+        <div class="travel-bottom">
+          <button id="hold">Pause</button>
+          <div id="track" role="group" aria-label="Jump to a project"></div>
+          <button class="text-link" id="next-stop">
+            <span>Next</span> <svg><use href="#arrow" /></svg>
+          </button>
+        </div>
+      </div>
+    </dialog>
+    <dialog id="inspection" aria-label="Enlarged project image">
+      <button aria-label="Close image">Close <span aria-hidden="true">×</span></button>
+      <img alt="" />
+    </dialog>
     <footer>
       <a class="explore" href="#inside">
         <span class="down"
@@ -280,7 +379,7 @@
         <div class="notes">
           <div>
             <div class="eyebrow">
-              <svg><use href="#spark" /></svg><span id="project-type"></span>
+              <svg><use href="#prompt" /></svg><span id="project-type"></span>
             </div>
             <h2 id="detail-title"></h2>
             <p id="medium"></p>

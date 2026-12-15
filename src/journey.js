@@ -142,7 +142,7 @@ function throughScreen(ctx, w, h, p, t) {
   // Successive outlines of the CRT form a tunnel down to its silicon.
   ctx.save()
   for (let j = 0; j < 15; j++) {
-    const depth = (j / 15 + p * 1.7) % 1
+    const depth = (j / 15 + p * 1.7 + t * 0.054) % 1
     const size = R * (0.105 + 1.38 * depth ** 3)
     ctx.save()
     ctx.rotate(0.65 * Math.sin(7 * p + depth * 3.75))
@@ -157,7 +157,7 @@ function throughScreen(ctx, w, h, p, t) {
   ctx.rotate(p * 2)
   for (let i = 0; i < 185; i++) {
     const a = seed(i) * tau
-    const d = ((seed(i + 980) + p * 4.2) % 1) ** 3
+    const d = ((seed(i + 980) + p * 4.2 + t * 0.093) % 1) ** 3
     const r = R * (d + 0.042)
     const r2 = r * (1.04 + seed(999 - i) * 0.32)
     ctx.beginPath()
@@ -166,12 +166,6 @@ function throughScreen(ctx, w, h, p, t) {
     ctx.lineWidth = 0.65 + 2.8 * d
     ctx.strokeStyle = ['#ffb557', '#ffffffbf', '#af99ff8c', '#c1c3ff88'][i % 4]
     ctx.stroke()
-  }
-  const r = R * (0.044 + 0.045 * Math.exp(-140 * delta * delta))
-  ctx.fillStyle = '#ffdf5c'
-  for (let i = 0; i < 6; i++) {
-    ctx.rotate(Math.PI / 6)
-    ctx.fillRect(-r, -r * 0.12, r * 2, r * 0.24)
   }
   ctx.restore()
 }

@@ -1,3 +1,5 @@
+import { initKeyboard } from './keyboard.js'
+import { initTravel } from './travel.js'
 import { initPlayer } from './player.js'
 import { initJourney } from './journey.js'
 import { profile } from './content.js'
@@ -13,10 +15,28 @@ const links = [...document.querySelectorAll('nav a')]
 const markers = [...document.querySelectorAll('.steps a')]
 const explore = get('.explore')
 const viewer = get('#project')
+const typing = get('#typing')
+const startup = get('#startup')
+startup.hidden = reduced.matches
+const travel = initTravel(reduced)
 const journey = initJourney(reduced)
 const machine = initMachine(reduced, navigate, tipCup, (index) => player.choose(index))
 const projects = initProjects(reduced)
 const player = initPlayer(machine, projects, reduced, arriveAtWork)
+
+// Wait for the first rendered pose and fonts, with a bounded fallback for slow networks.
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+async function boot() {
+  if (startup.hidden) return
+  await Promise.race([
+    Promise.allSettled([document.fonts.ready, machine.ready, get('#poster').decode(), wait(560)]),
+    wait(2300),
+  ])
+  startup.classList.add('ready')
+  await wait(480)
+  startup.hidden = true
+}
+boot()
 function arriveAtWork() {
   clearTimeout(settleTimer)
   transition = null
@@ -160,7 +180,8 @@ function compose(progress) {
 function measure() {
   const previousHeight = height
   height = chapters[0].offsetHeight
-  if (active >= 0 && previousHeight !== height) {
+  if (travel.open() && position === 0.485) window.scrollTo(0, height * position)
+  else if (active >= 0 && previousHeight !== height) {
     transition = null
     window.scrollTo(0, chapters[destination ?? active].offsetTop)
   }
@@ -176,6 +197,29 @@ let settleTimer
 let touching = false
 let destination = null
 let transition = null
+let armed = true
+function park() {
+  transition = null
+  destination = null
+  clearTimeout(settleTimer)
+  touching = false
+  dirty = true
+}
+initKeyboard(machine, park)
+function visitTimeline(replay = false) {
+  park()
+  armed = false
+  if (!replay) {
+    position = 0.485
+    window.scrollTo(0, height * position)
+    compose(position)
+  }
+  travel.start(() => {
+    dirty = true
+    if (!replay) navigate(1)
+  })
+}
+get('#replay').onclick = () => visitTimeline(true)
 function navigate(index) {
   if (!chapters[index] || journey.busy() || player.busy()) return
   clearTimeout(settleTimer)
@@ -192,7 +236,7 @@ function navigate(index) {
     start: performance.now(),
     from: scrollY,
     top,
-    duration: Math.min(2450, (Math.min(index, active) === 0 ? 2110 : 1570) * Math.sqrt(distance)),
+    duration: Math.min(2860, (Math.min(index, active) === 0 ? 2820 : 1570) * Math.sqrt(distance)),
   }
 }
 for (const link of document.querySelectorAll('a[href^="#"]')) {
@@ -204,7 +248,7 @@ for (const link of document.querySelectorAll('a[href^="#"]')) {
   })
 }
 window.addEventListener('keydown', (event) => {
-  if (viewer.open || event.metaKey || event.ctrlKey || event.altKey) return
+  if (get('dialog[open]') || event.metaKey || event.ctrlKey || event.altKey) return
   if (player.busy()) {
     if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(event.key))
       event.preventDefault()
@@ -230,7 +274,7 @@ let startIndex = 0
 window.addEventListener(
   'touchstart',
   () => {
-    if (viewer.open || player.busy()) return
+    if (get('dialog[open]') || player.busy()) return
     transition = null
     touching = true
     destination = null
@@ -241,7 +285,7 @@ window.addEventListener(
 )
 function settle() {
   clearTimeout(settleTimer)
-  if (viewer.open || touching || transition) return
+  if (get('dialog[open]') || touching || transition) return
   settleTimer = setTimeout(() => {
     const location = Math.max(0, Math.min(chapters.length - 1, scrollY / height))
     const nearest = Math.round(location)
@@ -279,7 +323,7 @@ let wheelTotal = 0,
 window.addEventListener(
   'wheel',
   (event) => {
-    if (viewer.open || event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return
+    if (get('dialog[open]') || event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return
     if (journey.busy() || player.busy()) {
       event.preventDefault()
       return
@@ -308,11 +352,27 @@ window.addEventListener(
   { passive: false },
 )
 
+let lastTunnel = 0
 function tick(ms) {
   requestAnimationFrame(tick)
   const dt = Math.min(100, ms - last)
   if (dt < 14 && !dirty) return
   last = ms
+  if (travel.open()) {
+    const draw = dirty || (!travel.paused() && ms - lastTunnel > 40)
+    travel.tick(ms)
+    if (draw) {
+      journey.draw(ms, 0.485, true)
+      lastTunnel = ms
+    }
+    dirty = !travel.open()
+    return
+  }
+  if (typing.open) {
+    machine.update(0, dt, dirty)
+    dirty = false
+    return
+  }
   if (transition) {
     const progress = Math.min(1, Math.max(0, (ms - transition.start) / transition.duration))
     window.scrollTo({
@@ -327,9 +387,9 @@ function tick(ms) {
   }
   const loading = player.busy()
   if (loading) {
+    if (!player.waiting()) dirty = true
     player.tick(ms)
     if (scrollY !== chapters[2].offsetTop) window.scrollTo(0, chapters[2].offsetTop)
-    dirty = true
   }
   const raw = Math.min(chapters.length - 1, Math.max(0, scrollY / height))
   const moving = position !== raw
@@ -338,6 +398,21 @@ function tick(ms) {
     const movement = (raw - position) * (1 - Math.exp(-dt / 104))
     const limit = transition ? Infinity : dt / (position < 1 ? 1030 : 800)
     position += Math.max(-limit, Math.min(limit, movement))
+  }
+  if (position < 0.04) armed = true
+  if (armed && position >= 0.475) {
+    armed = false
+    if (
+      !reduced.matches &&
+      active === 0 &&
+      (destination === 1 || destination === null) &&
+      !journey.busy() &&
+      !loading
+    ) {
+      visitTimeline()
+      journey.draw(ms, 0.485, true)
+      return
+    }
   }
   if (!viewer.open && (moving || dirty)) compose(reduced.matches ? Math.round(position) : position)
   const t = reduced.matches ? 0 : ms / 1000

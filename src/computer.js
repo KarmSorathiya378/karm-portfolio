@@ -2,7 +2,7 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { drawSketch } from './art.js'
-import { showDisc, showProcess } from './monitor.js'
+import { showDisc, showProcess, showTyping } from './monitor.js'
 import { makeDesk } from './desk.js'
 
 // Studio lighting is evaluated in camera space. Multiple soft boxes leave
@@ -194,9 +194,20 @@ const copper = finish(0xe9ae46, 0.36, 3)
 const graphite = finish(0x343334, 0.36)
 const led = finish(0xffb82a, 0.35)
 
-function spark(parent, mat, x, y, z, radius) {
-  for (let i = 0; i < 6; i++)
-    box(parent, mat, x, y, z, radius * 2, radius * 0.29, 0.012, 0.006).rotation.z = (i * Math.PI) / 6
+function promptMark(parent, mat, x, y, z, radius) {
+  for (const side of [-1, 1])
+    box(
+      parent,
+      mat,
+      x - radius * 0.48,
+      y + side * radius * 0.34,
+      z,
+      radius * 1.07,
+      radius * 0.3,
+      0.018,
+      0.008,
+    ).rotation.z = -side * 0.78
+  box(parent, mat, x + radius * 0.58, y - radius * 0.62, z, radius * 0.9, radius * 0.29, 0.018, 0.008)
 }
 
 function makeCase(root, texture) {
@@ -231,7 +242,22 @@ function makeCase(root, texture) {
   box(face, recess, 1.275, -1.183, 1.188, 0.31, 0.086, 0.023, 0.011)
   box(face, vanilla, 1.275, -1.173, 1.211, 0.267, 0.063, 0.039, 0.015)
   label(face, 'KS–01', '#49483f', 0.432, -1.183, 1.19, 0.406, 0.118)
+  // Color registration bars, drive activity lamp and flush slotted fasteners.
+  const teal = finish(0x47c6b5, 0.28)
+  const violet = finish(0x7b65cc, 0.32)
+  ;[teal, violet, orange, led].forEach((mat, i) => {
+    box(face, mat, 0.729 + i * 0.072, -1.183, 1.188, 0.054, 0.088, 0.012, 0.005).rotation.z = -0.24
+  })
+  ring(face, lip, -0.162, -1.047, 1.197, 0.064, 0.009)
+  box(face, recess, 0.01, -1.042, 1.187, 0.077, 0.155, 0.031, 0.015)
+  box(face, teal, 0.01, -1.04, 1.203, 0.043, 0.11, 0.018, 0.009)
   for (const side of [-1, 1]) {
+    for (const y of [-1.256, 1.28]) {
+      const x = side * 1.51
+      cylinder(face, lip, x, y, 1.177, 0.046, 0.029)
+      cylinder(face, vanilla, x, y, 1.192, 0.033, 0.008)
+      box(face, recess, x, y, 1.199, 0.05, 0.008, 0.006).rotation.z = side * 0.66
+    }
     for (let i = 0; i < 9; i++) {
       box(rear, recess, side * 1.69, -0.97, -0.83 + i * 0.124, 0.014, 0.313, 0.056, 0.006)
       box(rear, black, side * 1.698, -0.98, -0.83 + i * 0.124, 0.007, 0.26, 0.04)
@@ -253,7 +279,7 @@ function makeCase(root, texture) {
   badge.rotation.y = Math.PI
   box(badge, lip, 0, 0, 0, 1.51, 0.895, 0.08, 0.032)
   box(badge, black, 0, 0, 0.04, 1.44, 0.83, 0.034, 0.016)
-  spark(badge, orange, -0.415, 0, 0.066, 0.21)
+  promptMark(badge, orange, -0.415, 0, 0.066, 0.21)
   label(badge, 'KARM', '#fff4df', 0.211, 0.087, 0.061, 0.67, 0.24)
   label(badge, 'STUDIO', '#fff4df', 0.211, -0.133, 0.061, 0.67, 0.164)
   for (let i = 0; i < 4; i++) box(rear, rubber, -0.57 + i * 0.38, -1, -1.152, 0.26, 0.11, 0.02)
@@ -278,7 +304,7 @@ function makeBoard(root) {
     }
   }
   box(pcb, black, 0, 0, 0.106, 1.05, 1.05, 0.132, 0.04)
-  spark(pcb, orange, 0, 0, 0.178, 0.314)
+  promptMark(pcb, orange, 0, 0, 0.178, 0.314)
   for (let i = 0; i < 5; i++) {
     box(pcb, graphite, -1.248 + i * 0.241, -0.957, 0.12, 0.175, 0.421, 0.15, 0.018)
     cylinder(pcb, black, 1.323 - i * 0.203, 0.89, 0.128, 0.088, 0.189)
@@ -354,7 +380,7 @@ function makeHeadphones(root) {
     ring(cup, umber, 0, 0, 0.636, 0.463, 0.013)
     cylinder(cup, bright, 0, 0, 0.653, 0.438, 0.054)
     ring(cup, orange, 0, 0, 0.677, 0.407, 0.025)
-    spark(cup, umber, 0, 0, 0.693, 0.214)
+    promptMark(cup, umber, 0, 0, 0.693, 0.214)
     box(cup, rubber, 0, 0.837, 0.379, 0.516, 0.29, 0.153, 0.048)
     box(cup, orange, 0, 0.883, 0.414, 0.488, 0.256, 0.15, 0.05)
     label(cup, side === 1 ? 'R' : 'L', '#2a1d19', 0, 0.87, 0.496, 0.14, 0.13)
@@ -404,8 +430,13 @@ function makeDisplay() {
   texture.generateMipmaps = false
   texture.minFilter = T.LinearFilter
   let last
-  function draw(t, mode, blink, x, y, preview, play, step) {
-    const frame = mode === 'face' ? [mode, blink, x, y].join() : mode + Math.floor(t * 14)
+  function draw(t, mode, blink, x, y, preview, play, step, typed) {
+    const frame =
+      mode === 'typing'
+        ? 'typed:' + typed
+        : mode === 'face'
+          ? [mode, blink, x, y].join()
+          : mode + Math.floor(t * 14)
     if (last === frame && mode !== 'work' && mode !== 'story') return
     last = frame
     ctx.fillStyle = '#151615'
@@ -417,7 +448,9 @@ function makeDisplay() {
       ctx.shadowColor = '#ffab43'
       ctx.shadowBlur = 13
       ctx.fillStyle = '#ffb03a'
-      if (mode === 'mail') {
+      if (mode === 'typing') {
+        showTyping(ctx, typed)
+      } else if (mode === 'mail') {
         ctx.strokeStyle = '#ffb03a'
         ctx.lineWidth = 15
         ctx.lineJoin = 'round'
@@ -538,7 +571,18 @@ export function createComputer(canvas) {
   phones.remove(cord)
   for (const part of [face, rear, board, phones, cord]) batchPart(part)
   phones.add(cord)
-  const studio = makeDesk(root, { finish, group, mesh, cylinder, box, ring, spark, tube, label, batchPart })
+  const studio = makeDesk(root, {
+    finish,
+    group,
+    mesh,
+    cylinder,
+    box,
+    ring,
+    promptMark,
+    tube,
+    label,
+    batchPart,
+  })
   const anchorPoint = new T.Vector3()
   let overscan = 0
   let previousWidth = 0
@@ -559,6 +603,7 @@ export function createComputer(canvas) {
     anchor,
     dive = 0,
     mode = 'face',
+    typed,
     blink = 1,
     x = 0,
     y = 0,
@@ -581,7 +626,7 @@ export function createComputer(canvas) {
       previousWidth = width
       overscan = extent
     }
-    display.draw(t, mode, blink, x, y, preview, play, step)
+    display.draw(t, mode, blink, x, y, preview, play, step, typed)
     root.rotation.set(pitch, yaw + spin, roll, 'ZXY')
     root.position.set(0.005, 0.29 - 1.17 * apart - (play?.load || 0) * 0.525, 0)
     camera.position.z = 12.5 + 4.12 * apart
@@ -591,7 +636,7 @@ export function createComputer(canvas) {
       studio.desk.position.y = -1.61 - 8.6 * (1 - lift)
       studio.animate({ pour, focus, sway, t })
     }
-    cord.visible = furniture < 0.1
+    cord.visible = furniture < 0.1 && mode !== 'typing'
     camera.position.z += 5.72 * lift
     // Center the desk on its midpoint as it turns around the computer.
     root.position.x -= 0.92 * Math.sin(yaw + spin) * lift
