@@ -93,14 +93,27 @@
       <section id="inside" aria-labelledby="process">
         <div class="stage reverse">
           <div class="copy">
-            <h2 id="process">Inside<br />one click.</h2>
-            <p>
-              I shape the interface, then write the code behind it. Send a signal through the board to see
-              both sides at work.
-            </p>
-            <button id="send" class="action">
-              <span>Send a signal</span><svg><use href="#arrow" /></svg>
-            </button>
+            <div class="eyebrow">
+              <svg><use href="#spark" /></svg> Inside the process
+            </div>
+            <h2 id="process">From sketch <br />to screen<span class="period">.</span></h2>
+            <div id="timeline" role="group" aria-label="Follow a project from sketch to screen">
+              <button aria-pressed="true">
+                <span>01</span><strong>Sketch the flow</strong
+                ><small>I map what you need to do and where each click takes you.</small>
+              </button>
+              <button aria-pressed="false">
+                <span>02</span><strong>Wire it up</strong
+                ><small>I connect the interface to the code and data behind it.</small>
+              </button>
+              <button aria-pressed="false">
+                <span>03</span><strong>Make it feel right</strong
+                ><small>I tune the timing and feedback until each action feels natural.</small>
+              </button>
+            </div>
+            <a class="action" href="#work"
+              >Explore my work <svg><use href="#arrow" /></svg
+            ></a>
           </div>
         </div>
       </section>
@@ -110,11 +123,8 @@
             <div class="eyebrow">
               <svg><use href="#spark" /></svg> Selected work
             </div>
-            <h2 id="work-title"></h2>
-            <p id="project-description"></p>
-            <button id="open-project" class="action">
-              Open project <svg class="ne"><use href="#arrow" /></svg>
-            </button>
+            <h2 id="work-title">Pick a disc<span class="period">.</span></h2>
+            <div id="discs" role="group" aria-label="Choose a disc to play on the TV"></div>
           </div>
         </div>
       </section>
@@ -154,6 +164,35 @@
             <a id="github" target="_blank" rel="noopener"
               >Find me on GitHub <svg class="ne"><use href="#arrow" /></svg
             ></a>
+            <button id="signature" aria-label="Replay Karm Sorathiya’s signature">
+              <svg
+                viewBox="0 0 490 268"
+                fill="none"
+                stroke="currentColor"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <g transform="translate(1058 491) rotate(180)">
+                  <path
+                    pathLength="1"
+                    stroke-width="4.8"
+                    d="M1002 418 Q945 427 947 442 C947 456 964 482 974 475 C981 466 969 392 968 357 C966 309 965 248 977 247 C991 245 1003 301 1005 337 C1006 368 994 378 969 374"
+                  />
+                  <path
+                    pathLength="1"
+                    stroke-width="3.9"
+                    d="M914 431 Q906 455 906 470 C942 435 975 362 1000 292 Q1011 263 964 315 C951 330 971 252 948 254 C928 254 911 300 928 307 C947 316 955 257 938 259 C925 261 907 292 916 295 C924 299 929 264 916 265 C906 265 885 308 904 299 C924 290 906 241 888 292 C894 268 884 250 870 280 Q867 257 855 266 Q829 279 817 269 Q809 266 765 272 C710 270 644 265 591 269"
+                  />
+                  <path pathLength="1" stroke-width="3.6" d="M581 259 C693 256 858 246 1039 224" />
+                  <path
+                    pathLength="1"
+                    stroke-width="4.4"
+                    d="M587 281 C570 290 595 298 594 307 C593 317 566 313 591 288 L579 282 M576 278 l.2 1"
+                  />
+                </g>
+              </svg>
+            </button>
           </div>
         </div>
       </section>
@@ -163,6 +202,7 @@
       <div class="model">
         <img id="poster" alt="" src="/bot/hello.webp" fetchpriority="high" />
         <canvas id="computer" aria-hidden="true"></canvas>
+        <canvas id="fallback-screen" width="640" height="440" aria-hidden="true" hidden></canvas>
       </div>
       <button id="turn" aria-label="Spin the computer"></button>
       <div class="objects" hidden>
@@ -173,7 +213,7 @@
         <button class="prop" data-object="plant" aria-label="View my sketches">
           <span>My sketches</span>
         </button>
-        <button class="prop" data-object="mug" aria-label="Tip the mug to reveal Marshell">
+        <button class="prop" data-object="mug" aria-label="Tip the mug to open my disc collection">
           <span>Tip for work</span>
         </button>
         <div class="hint" aria-hidden="true">
@@ -193,6 +233,10 @@
       </div>
     </div>
     <canvas id="passage" aria-hidden="true"></canvas>
+    <div class="sr-only" role="status" id="player-status"></div>
+    <button id="skip" hidden>
+      Skip intro <svg><use href="#arrow" /></svg>
+    </button>
     <footer>
       <a class="explore" href="#inside">
         <span class="down"
@@ -200,7 +244,8 @@
         ></span>
         <span id="explore-label">Scroll to explore</span>
       </a>
-      <div class="steps" aria-label="Chapters">
+      <div class="steps" role="navigation" aria-label="Chapters">
+        <span id="chapter" aria-hidden="true"></span>
         <a href="#home" aria-label="Introduction" aria-current="step"></a>
         <a href="#inside" aria-label="Design and code"></a>
         <a href="#work" aria-label="Selected work"></a>
@@ -212,7 +257,7 @@
       <div class="detail">
         <div class="detail-bar">
           <button class="back">
-            <svg><use href="#arrow" /></svg> Back to work
+            <svg><use href="#arrow" /></svg> Eject disc
           </button>
           <button class="close" aria-label="Close project" autofocus>×</button>
         </div>
@@ -223,6 +268,10 @@
           </div>
           <div class="controls">
             <div id="views"></div>
+            <div id="study-controls" hidden>
+              <button id="pause">Pause</button
+              ><label>Speed <input type="range" min="0.2" max="3" step="0.1" value="1" /></label>
+            </div>
             <span class="pull" aria-hidden="true"
               ><svg><use href="#arrow" /></svg> Pull the image</span
             >
@@ -231,7 +280,7 @@
         <div class="notes">
           <div>
             <div class="eyebrow">
-              <svg><use href="#spark" /></svg> Selected work
+              <svg><use href="#spark" /></svg><span id="project-type"></span>
             </div>
             <h2 id="detail-title"></h2>
             <p id="medium"></p>

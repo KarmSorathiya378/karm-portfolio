@@ -16,10 +16,9 @@ export function pose(p) {
   return {
     furniture: 1 - smooth((p - 0.21) / 0.21) + smooth((p - 2.57) / 0.35) - smooth((p - 3.1) / 0.42),
     dive,
-    yaw: p < 1 ? -0.445 * (1 - approach) + 0.85 * exit : track([0, 0.85, 0, 0.37, -0.58]),
-    pitch: p < 1 ? 0.401 * (1 - approach) + 0.29 * exit : track([0, 0.29, 0, 0.403, 0.22]),
-    roll: p < 1 ? -0.043 * (1 - approach) - 0.07 * exit : track([0, -0.07, 0, 0.036, -0.095]),
+    yaw: p < 1 ? -0.445 * (1 - approach) + 0.85 * exit : track([0, 0.85, -0.35, 0.37, -0.58]),
+    pitch: p < 1 ? 0.401 * (1 - approach) + 0.29 * exit : track([0, 0.29, 0.15, 0.403, 0.22]),
+    roll: p < 1 ? -0.043 * (1 - approach) - 0.07 * exit : track([0, -0.07, -0.04, 0.036, -0.095]),
     apart: smooth((p - 0.51) / 0.46) - smooth((p - 1) / 0.32),
-    eject: clamp((0.68 - Math.abs(p - 2)) / 0.61),
   }
 }

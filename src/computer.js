@@ -2,6 +2,7 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { drawSketch } from './art.js'
+import { showDisc, showProcess } from './monitor.js'
 import { makeDesk } from './desk.js'
 
 // Studio lighting is evaluated in camera space. Multiple soft boxes leave
@@ -403,9 +404,9 @@ function makeDisplay() {
   texture.generateMipmaps = false
   texture.minFilter = T.LinearFilter
   let last
-  function draw(t, mode, blink, x, y) {
+  function draw(t, mode, blink, x, y, preview, play, step) {
     const frame = mode === 'face' ? [mode, blink, x, y].join() : mode + Math.floor(t * 14)
-    if (last === frame) return
+    if (last === frame && mode !== 'work' && mode !== 'story') return
     last = frame
     ctx.fillStyle = '#151615'
     ctx.fillRect(0, 0, 640, 440)
@@ -416,18 +417,7 @@ function makeDisplay() {
       ctx.shadowColor = '#ffab43'
       ctx.shadowBlur = 13
       ctx.fillStyle = '#ffb03a'
-      if (mode === 'done') {
-        ctx.strokeStyle = '#9dff9a'
-        ctx.shadowColor = '#87f487'
-        ctx.lineWidth = 26
-        ctx.lineCap = 'round'
-        ctx.lineJoin = 'round'
-        ctx.beginPath()
-        ctx.moveTo(216, 215)
-        ctx.lineTo(292, 288)
-        ctx.lineTo(433, 138)
-        ctx.stroke()
-      } else if (mode === 'mail') {
+      if (mode === 'mail') {
         ctx.strokeStyle = '#ffb03a'
         ctx.lineWidth = 15
         ctx.lineJoin = 'round'
@@ -438,14 +428,9 @@ function makeDisplay() {
         ctx.lineTo(461, 134)
         ctx.stroke()
       } else if (mode === 'work') {
-        ctx.font = 'bold 74px monospace'
-        ctx.textAlign = 'center'
-        ctx.fillText('Marshell', 320, 242)
-        ctx.fillRect(150, 286, 340 * (0.5 + 0.45 * Math.sin(t * 2)), 9)
+        showDisc(ctx, t, preview, play)
       } else if (mode === 'story') {
-        ctx.font = 'bold 148px monospace'
-        ctx.textAlign = 'center'
-        ctx.fillText('</>', 320, 254)
+        showProcess(ctx, step)
       } else {
         ctx.translate(x, y)
         for (const center of [213, 427]) {
@@ -469,100 +454,46 @@ function makeDisplay() {
   return { texture, draw }
 }
 
-// The drive and disk share the same space. While it is in the slot the disk
-// lies flat, label up. It tips toward the lens as it clears the drive.
-function makeDisk(scene) {
-  const disk = group(scene)
-  const plastic = finish(0xff641b, 0.21, 0, 0.064)
-  const rim = finish(0xc7480a, 0.17, 0, 0.051)
-  const steel = finish(0xd9d7d4, 0.35, 5, 0.055)
-  const paper = finish(0xffffff, 0.06, 4, 0.04)
-  const scale = 4.32
-  disk.scale.setScalar(scale)
-  box(disk, rim, 0, 0, -0.012, 1, 1.04, 0.048, 0.016)
-  box(disk, plastic, 0, 0, 0.013, 1, 1.04, 0.035, 0.013)
-  box(disk, rim, -0.041, 0.342, 0.03, 0.735, 0.36, 0.007, 0.003)
-  box(disk, orange, -0.041, 0.343, 0.034, 0.725, 0.35, 0.005, 0.002)
-  box(disk, umber, 0.08, 0.34, 0.039, 0.486, 0.359, 0.013, 0.006)
-  box(disk, steel, 0.08, 0.345, 0.047, 0.477, 0.35, 0.014, 0.006)
-  box(disk, black, 0.185, 0.347, 0.056, 0.126, 0.28, 0.013, 0.006)
-  box(disk, rim, 0.185, 0.347, 0.062, 0.113, 0.268, 0.004, 0.002)
-  box(disk, orange, 0.19, 0.34, 0.065, 0.099, 0.253, 0.003)
-  for (let i = 0; i < 3; i++) box(disk, lip, -0.082 + i * 0.025, 0.351, 0.054, 0.008, 0.178, 0.002, 0.001)
-  // Two write-protect windows and a tiny moulded arrow.
-  for (const side of [-1, 1]) {
-    const x = side * 0.442
-    box(disk, umber, x, -0.443, 0.032, 0.067, 0.079, 0.009, 0.004)
-    box(disk, black, x, -0.45, 0.037, 0.053, 0.06, 0.006, 0.003)
-    if (side === -1) box(disk, graphite, x, -0.432, 0.041, 0.053, 0.041, 0.006, 0.002)
-    for (let i = 0; i < 8; i++) box(disk, bright, x, -0.206 + i * 0.024, 0.032, 0.059, 0.012, 0.007, 0.003)
-  }
-  for (const s of [-1, 1])
-    box(disk, umber, -0.452 + s * 0.011, 0.436, 0.032, 0.009, 0.047, 0.005).rotation.z = s * 0.56
-  box(disk, umber, -0.452, 0.419, 0.032, 0.009, 0.051, 0.005)
-  label(disk, 'HD', '#802b0a', 0.409, 0.431, 0.032, 0.12, 0.064)
-  box(disk, rim, 0, -0.189, 0.031, 0.779, 0.656, 0.01, 0.005)
-  box(disk, vanilla, 0, -0.189, 0.039, 0.754, 0.636, 0.012, 0.006)
-  const print = document.createElement('canvas')
-  print.width = 900
-  print.height = 756
-  const c = print.getContext('2d')
-  c.fillStyle = '#fffcef'
-  c.fillRect(0, 0, 900, 756)
-  c.fillStyle = '#151615'
-  c.fillRect(0, 0, 900, 108)
-  c.fillStyle = '#fffcef'
-  c.font = 'bold 38px monospace'
-  c.fillText('KS   /   SOFTWARE', 53, 69)
-  c.fillText('01', 794, 69)
-  c.fillStyle = '#151615'
-  // Marshell's lightning mark.
-  c.fill(
-    new Path2D('M47 419 L132 274 L131 327 L165 302 L165 328 L255 264 L174 421 L174 361 L130 393 L130 360 Z'),
-  )
-  c.font = 'bold 146px Arial, sans-serif'
-  c.letterSpacing = '-9px'
-  c.fillText('Marshell', 265, 398, 569)
-  c.letterSpacing = '0px'
-  c.fillRect(52, 531, 795, 4)
-  c.font = 'bold 30px monospace'
-  c.fillText('MARSHELL.BOND', 53, 594)
-  c.font = '28px monospace'
-  c.fillText('OPEN SOURCE', 53, 636)
-  for (let x = 527, i = 0; x < 843; i++) {
-    const w = [2, 4, 8, 3, 6, 10, 3, 7, 3, 4, 2][i % 11]
-    c.fillRect(x, 563, w, 74)
-    x += w + 3 + (i % 5)
-  }
-  for (const [i, color] of ['#292427', '#ff601c', '#ffac17', '#ffe097'].entries()) {
-    c.fillStyle = color
-    c.fillRect(i * 225, 689, 225, 67)
-  }
-  paper.uniforms.art.value = new T.CanvasTexture(print)
-  mesh(disk, new T.PlaneGeometry(0.749, 0.629), paper, 0, -0.189, 0.046)
-  return disk
-}
-
-// An orbit of tiny, reflective beads lifts off the disk as the pointer approaches.
-function makeBeads(scene) {
-  const cloud = group(scene)
-  const materials = [orange, vanilla, chrome, bright, graphite]
-  const ball = new T.SphereGeometry(1, 16, 12)
-  const beads = Array.from({ length: 54 }, (_, i) => mesh(cloud, ball, materials[i % 5], 0, 0, 0))
-  return function update(t, amount, x, y) {
-    cloud.visible = amount > 0.01
-    if (!cloud.visible) return
-    beads.forEach((bead, i) => {
-      const radius = 2.37 + (i % 6) * 0.144
-      const angle = i * 2.39996 + t * (0.12 + (i % 5) * 0.08)
-      const size = 0.034 + 0.027 * (i % 5)
-      bead.position.set(
-        radius * Math.cos(angle) + x * 0.33,
-        radius * Math.sin(angle) - y * 0.33,
-        0.47 + 0.76 * Math.sin(angle * 3),
-      )
-      bead.scale.setScalar(size * amount * (0.8 + 0.2 * Math.sin(t * 3 + i)))
-    })
+// Extend the camera frustum during the throw so the selected disc can
+// start at its exact DOM coordinates and travel all the way into the drive.
+function makeDisc(scene, root, camera) {
+  const print = new T.CanvasTexture(document.createElement('canvas'))
+  print.colorSpace = T.SRGBColorSpace
+  const disc = group(scene)
+  const surface = new T.MeshBasicMaterial({
+    map: print,
+    side: T.DoubleSide,
+    transparent: true,
+    alphaTest: 0.4,
+  })
+  mesh(disc, new T.PlaneGeometry(1, 1), surface, 0, 0, 0)
+  ring(disc, chrome, 0, 0, 0, 0.496, 0.009)
+  const slotRotation = new T.Quaternion().setFromEuler(new T.Euler(-Math.PI / 2, 0, 0))
+  const flat = new T.Quaternion()
+  return (play, rect) => {
+    disc.visible = !!play && play.feed < 1
+    if (!disc.visible) return
+    const { canvas, flight, feed, origin } = play
+    if (print.image !== canvas) {
+      print.image = canvas
+      print.needsUpdate = true
+    }
+    const distance = camera.position.z - 3
+    const span = 2 * distance * Math.tan(T.MathUtils.degToRad(camera.fov / 2))
+    const unit = span / rect.width
+    const start = new T.Vector3(
+      (origin.x - rect.x - rect.width / 2) * unit,
+      (rect.y + rect.height / 2 - origin.y) * unit,
+      3,
+    )
+    const end = root.localToWorld(new T.Vector3(0.824, -1.006, 1.82 - 1.25 * feed))
+    const arc = Math.sin(flight * Math.PI)
+    disc.position.copy(start).lerp(end, flight)
+    disc.position.y += arc * 1.05
+    disc.position.z += arc * 1.42
+    disc.quaternion.copy(flat).slerp(root.quaternion.clone().multiply(slotRotation), flight * flight)
+    disc.rotateZ(-flight * 2 * Math.PI)
+    disc.scale.setScalar(T.MathUtils.lerp(origin.size * unit, 1.136, flight) + arc * 0.3)
   }
 }
 
@@ -602,14 +533,14 @@ export function createComputer(canvas) {
   const { face, rear } = makeCase(root, display.texture)
   const board = makeBoard(root)
   const phones = makeHeadphones(root)
-  const disk = makeDisk(scene)
+  const disc = makeDisc(scene, root, camera)
   const cord = phones.userData.cord
   phones.remove(cord)
-  for (const part of [face, rear, board, phones, cord, disk]) batchPart(part)
+  for (const part of [face, rear, board, phones, cord]) batchPart(part)
   phones.add(cord)
   const studio = makeDesk(root, { finish, group, mesh, cylinder, box, ring, spark, tube, label, batchPart })
   const anchorPoint = new T.Vector3()
-  const beads = makeBeads(scene)
+  let overscan = 0
   let previousWidth = 0
   function draw({
     t = 0,
@@ -618,8 +549,9 @@ export function createComputer(canvas) {
     roll = -0.095,
     spin = 0,
     apart = 0,
-    eject = 0,
-    hover = 0,
+    play,
+    preview = -1,
+    step = 0,
     furniture = 0,
     pour = 0,
     focus = '',
@@ -631,18 +563,27 @@ export function createComputer(canvas) {
     x = 0,
     y = 0,
   }) {
-    const width = Math.min(Math.round(canvas.clientWidth * Math.min(2, window.devicePixelRatio)), 1350)
-    if (width !== previousWidth) {
-      renderer.setSize(width, width, false)
+    const rect = canvas.parentElement.getBoundingClientRect()
+    const portrait = innerHeight > innerWidth
+    const extent = play && play.feed < 1 ? (portrait ? -1 : 1) : 0
+    const width = Math.min(Math.round(canvas.parentElement.offsetWidth * Math.min(2, devicePixelRatio)), 1350)
+    if (width !== previousWidth || extent !== overscan) {
+      // Keep vertical scale and the original optical center unchanged.
+      const factor = extent === 1 ? 3 : 1
+      const vertical = extent === -1 ? 3 : 1
+      const size = Math.min(width, Math.round(2850 / Math.max(factor, vertical)))
+      camera.setViewOffset(1, 1, (1 - factor) / 2, (1 - vertical) / 2, factor, vertical)
+      renderer.setSize(size * factor, size * vertical, false)
+      canvas.style.left = (1 - factor) * 50 + '%'
+      canvas.style.height = vertical * 100 + '%'
+      canvas.style.top = (1 - vertical) * 50 + '%'
+      canvas.style.width = factor * 100 + '%'
       previousWidth = width
+      overscan = extent
     }
-    display.draw(t, mode, blink, x, y)
-    const fly = T.MathUtils.smoothstep(eject, 0.25, 1)
-    const pull = T.MathUtils.smoothstep(eject, 0, 0.36)
-    root.visible = eject < 1
-    root.rotation.set(pitch * (1 - fly), (yaw + spin) * (1 - fly), roll * (1 - fly), 'ZXY')
-    root.scale.setScalar(1 - fly)
-    root.position.set(0.005, 0.29 - 1.17 * apart, -fly * 3.65)
+    display.draw(t, mode, blink, x, y, preview, play, step)
+    root.rotation.set(pitch, yaw + spin, roll, 'ZXY')
+    root.position.set(0.005, 0.29 - 1.17 * apart - (play?.load || 0) * 0.525, 0)
     camera.position.z = 12.5 + 4.12 * apart
     const lift = T.MathUtils.smootherstep(furniture, 0, 1)
     studio.desk.visible = furniture > 0
@@ -661,19 +602,7 @@ export function createComputer(canvas) {
     board.visible = apart > 0.012
     phones.position.y = 0.04 + apart * 2.77
     phones.rotation.x = apart * -0.13
-    disk.visible = eject > 0
-    if (disk.visible) {
-      const slide = new T.Vector3(0.824, -1.006, 0.6 + 1.46 * pull)
-      root.localToWorld(slide)
-      disk.position.copy(slide).lerp(new T.Vector3(0, 0, 0), fly)
-      disk.scale.setScalar(1.12 + fly * (3.26 + 0.24 * hover))
-      const tilt = new T.Quaternion().setFromEuler(
-        new T.Euler(0.21 + y * 0.011, -0.36 + x * 0.009, -0.188, 'ZXY'),
-      )
-      disk.quaternion.setFromEuler(new T.Euler(-Math.PI / 2, 0, 0)).premultiply(root.quaternion)
-      disk.quaternion.slerp(tilt, fly)
-    }
-    beads(t, hover * fly, x / 34, y / 22)
+    disc(play, rect)
     renderer.render(scene, camera)
     if (anchor && studio.desk.visible) {
       for (const [name, point] of Object.entries(studio.anchors)) {

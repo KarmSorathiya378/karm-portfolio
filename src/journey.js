@@ -70,10 +70,10 @@ function thread(ctx, x, y, s, t, a) {
   ctx.save()
   ctx.translate(x, y)
   ctx.globalAlpha = a
-  glow(ctx, 0, 0, s * 0.71, '#7243ff78')
+  glow(ctx, 0, 0, s * 0.71, '#fff7b3e8')
   ctx.rotate(-0.28 + t * 0.012)
   // A moving wave of points curves away from the disk in perspective.
-  const colors = ['#b8a0ff', '#f2dfff', '#ff7c42', '#8567ee', '#9788fe']
+  const colors = ['#278b87', '#fafed1', '#ff7142', '#298b98', '#327e76']
   for (let row = 0; row < 27; row++) {
     const v = row / 26
     const depth = 1.0 + v * 0.67
@@ -139,8 +139,23 @@ function throughScreen(ctx, w, h, p, t) {
   glow(ctx, x, y, R * 0.78, '#6939fbe0')
   glow(ctx, x, y, R * 0.32, '#ff6448cc')
   ctx.translate(x, y)
+  // Successive outlines of the CRT form a tunnel down to its silicon.
+  ctx.save()
+  for (let j = 0; j < 15; j++) {
+    const depth = (j / 15 + p * 1.7) % 1
+    const size = R * (0.105 + 1.38 * depth ** 3)
+    ctx.save()
+    ctx.rotate(0.65 * Math.sin(7 * p + depth * 3.75))
+    ctx.beginPath()
+    ctx.roundRect(-size, -size * 0.71, size * 2, size * 1.42, size * 0.29)
+    ctx.lineWidth = 1 + depth * 3.5
+    ctx.strokeStyle = j % 4 === 0 ? '#ff9248ae' : '#c8b7ff6b'
+    ctx.stroke()
+    ctx.restore()
+  }
+  ctx.restore()
   ctx.rotate(p * 2)
-  for (let i = 0; i < 470; i++) {
+  for (let i = 0; i < 185; i++) {
     const a = seed(i) * tau
     const d = ((seed(i + 980) + p * 4.2) % 1) ** 3
     const r = R * (d + 0.042)
@@ -239,7 +254,6 @@ export function initJourney(reduced) {
   window.addEventListener('resize', resize)
   let cup,
     last = 0,
-    signal = -Infinity,
     portal = false,
     previous = -1,
     covered = false
@@ -261,13 +275,8 @@ export function initJourney(reduced) {
     document.body.classList.add('pouring')
     whoosh('spill')
   }
-  function transmit() {
-    signal = performance.now()
-    whoosh('signal')
-  }
   function draw(ms, p, dirty) {
     const time = reduced.matches ? 0 : ms / 1000
-    const pulse = clamp((ms - signal) / 1680)
     const burst = p > 0.255 && p < 0.715 && !reduced.matches
     if (burst && !portal) whoosh('enter')
     portal = burst
@@ -298,40 +307,14 @@ export function initJourney(reduced) {
     thread(
       world,
       w * 0.5 + offset,
-      h * (small ? 0.663 : 0.5),
+      h * (small ? 0.696 : 0.5),
       scale,
       time,
       1 - smooth(Math.abs(p - 2) / 0.64),
     )
     if (covered) ctx.clearRect(0, 0, w, h)
-    covered = burst || !!cup || (pulse < 1 && !reduced.matches)
+    covered = burst || !!cup
     if (burst) throughScreen(ctx, w, h, p, time)
-    if (pulse < 1 && !reduced.matches && Math.abs(p - 1) < 0.2) {
-      const start = document.querySelector('#send').getBoundingClientRect()
-      const end = { x: w * 0.5 - offset, y: h * (small ? 0.704 : 0.5) + scale * 0.075 }
-      const a = smooth(clamp(pulse * 1.92))
-      const x = mix(start.x + start.width / 2, end.x, a)
-      const y = mix(start.y + start.height / 2, end.y, a) - scale * 0.2 * Math.sin(a * Math.PI)
-      ctx.save()
-      ctx.globalAlpha = 1 - smooth((pulse - 0.65) / 0.35)
-      glow(ctx, x, y, scale * 0.117, '#aaffdd')
-      circle(ctx, x, y, scale * 0.016, '#faffd4')
-      if (pulse > 0.46) {
-        const size = smooth((pulse - 0.46) / 0.54)
-        for (let i = 0; i < 105; i++) {
-          const theta = i * 2.4
-          const d = (0.07 + 0.53 * seed(i)) * scale * size
-          shine(
-            ctx,
-            x + d * Math.cos(theta),
-            y + d * Math.sin(theta),
-            scale * (0.003 + 0.013 * seed(32 + i)),
-            ['#ffbd53', '#c2ffd4', '#fff'][i % 3],
-          )
-        }
-      }
-      ctx.restore()
-    }
     if (cup) {
       const age = clamp((ms - cup.start) / 1740)
       cup.machine.tip(smooth(age / 0.235))
@@ -349,5 +332,5 @@ export function initJourney(reduced) {
       }
     }
   }
-  return { draw, transmit, spill, busy: () => !!cup }
+  return { draw, spill, busy: () => !!cup }
 }

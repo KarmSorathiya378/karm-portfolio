@@ -249,35 +249,6 @@ footer {
   color: var(--bg);
   transform: translateY(2px);
 }
-.steps {
-  display: flex;
-  align-items: center;
-}
-.steps a {
-  padding: 16px 4px;
-  display: block;
-}
-.steps a::before {
-  content: '';
-  display: block;
-  background: currentColor;
-  opacity: 0.24;
-  width: clamp(16px, 1.4vw, 30px);
-  height: 3px;
-  border-radius: 10px;
-  transition:
-    width 0.48s var(--ease),
-    opacity 0.3s;
-}
-.steps a:hover::before {
-  opacity: 0.78;
-}
-.steps a[aria-current]::before {
-  background: var(--accent);
-  width: clamp(30px, 2.9vw, 54px);
-  opacity: 1;
-}
-
 section {
   height: 100vh;
   height: 100svh;
@@ -735,17 +706,6 @@ body.pouring #passage {
   pointer-events: auto;
   touch-action: none;
 }
-#turn.disk {
-  cursor: pointer;
-  inset: 17%;
-  border-radius: 13%;
-}
-#machine:has(.disk:hover) #poster {
-  transform: rotate(6deg) scale(1.045);
-}
-#poster {
-  transition: transform 0.4s var(--ease);
-}
 #piece {
   display: block;
   width: 100%;
@@ -824,6 +784,8 @@ html:has(dialog[open]) {
   overflow: hidden;
 }
 dialog {
+  --fg: var(--paper);
+  --bg: #141024;
   position: fixed;
   color: var(--paper);
   background: radial-gradient(ellipse at 71% 43%, #3e2b7b, transparent 57%), #141024;
@@ -1036,16 +998,6 @@ dialog::backdrop {
     margin-left: -2.55em;
     height: 1.6em;
   }
-  .steps a {
-    padding: 14px 3px;
-  }
-  .steps a::before {
-    height: 2px;
-    width: 3.1vw;
-  }
-  .steps a[aria-current]::before {
-    width: 6vw;
-  }
   .explore {
     font-size: 0.89rem;
     gap: 0.74em;
@@ -1166,12 +1118,6 @@ dialog::backdrop {
   .eyebrow {
     margin-bottom: 1em;
   }
-  .steps a {
-    padding: 8px 3px;
-  }
-  .steps a::before {
-    height: 2px;
-  }
 }
 @media (max-width: 980px) and (orientation: landscape) {
   .detail {
@@ -1214,5 +1160,487 @@ dialog::backdrop {
   *::before {
     animation: none !important;
     transition: none !important;
+  }
+}
+/* Chapter rail */
+.steps {
+  position: relative;
+  display: flex;
+  align-items: center;
+  --stop: clamp(28px, 2.8vw, 53px);
+}
+.steps::before {
+  content: '';
+  position: absolute;
+  top: calc(50% - 1px);
+  left: calc(var(--stop) / 2);
+  right: calc(var(--stop) / 2);
+  height: 2px;
+  background: linear-gradient(
+    to right,
+    var(--accent) calc(100% * var(--progress)),
+    color-mix(in srgb, currentColor 28%, transparent) 0
+  );
+}
+.steps a {
+  width: var(--stop);
+  height: 40px;
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+.steps a::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  background: currentColor;
+  border-radius: 50%;
+  transition: transform 0.3s;
+  opacity: 0.65;
+}
+.steps a:hover::before {
+  transform: scale(1.6);
+}
+.steps a[aria-current]::before {
+  background: var(--accent);
+  transform: scale(1.5);
+  opacity: 1;
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
+}
+#chapter {
+  position: absolute;
+  right: 105%;
+  font-size: 0.84em;
+  font-weight: 650;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+/* Three stops inside the computer */
+#process {
+  font-size: min(5.7vw, 10svh, 120px);
+}
+#timeline {
+  margin: min(4svh, 2.7vw) 0;
+  position: relative;
+  --dot: min(5svh, 3.3vw, 62px);
+  --row: min(7.4svh, 5.2vw, 96px);
+  --step: 0;
+}
+#timeline::before,
+#timeline::after {
+  content: '';
+  position: absolute;
+  top: calc(var(--dot) / 2);
+  left: calc(var(--dot) / 2 - 1px);
+  bottom: calc(var(--dot) / 2);
+  width: 2px;
+  background: #b59cff5c;
+}
+#timeline::after {
+  background: #ffa056;
+  transform: scaleY(calc(var(--step) * 0.5));
+  transform-origin: center top;
+  transition: transform 0.7s var(--ease);
+}
+#timeline button {
+  display: grid;
+  grid-template-columns: var(--dot) 1fr;
+  text-align: left;
+  width: 100%;
+  gap: 0 1.1em;
+  position: relative;
+  z-index: 1;
+}
+#timeline button:not(:last-child) {
+  padding-bottom: calc(var(--row) - var(--dot));
+}
+#timeline span {
+  width: var(--dot);
+  height: var(--dot);
+  background: #251750;
+  border: 1px solid #b7a0ff96;
+  border-radius: 50%;
+  font: 600 0.87em monospace;
+  display: grid;
+  place-items: center;
+  transition:
+    background 0.42s,
+    border-color 0.42s;
+}
+#timeline strong {
+  align-self: center;
+  font-size: clamp(16px, min(1.58vw, 3.2svh), 33px);
+  font-weight: 590;
+  letter-spacing: -0.03em;
+  color: #c5b5ec;
+}
+#timeline button:is([aria-pressed='true'], :hover) strong {
+  color: #fff4dc;
+}
+#timeline button[aria-pressed='true'] span {
+  background: #ff7533;
+  border-color: #ff7533;
+  color: var(--ink);
+  box-shadow: 0 0 0 0.32em #fc85472e;
+}
+#timeline button:hover span {
+  border-color: #ff7533;
+}
+#timeline small {
+  grid-column: 2;
+  line-height: 1.45;
+  max-width: 27em;
+  color: #e1d9fc;
+  font-size: 1.02em;
+  letter-spacing: -0.016em;
+}
+#timeline button[aria-pressed='false'] small {
+  display: none;
+}
+#timeline button[aria-pressed='true'] small {
+  animation: caption 0.5s both var(--ease);
+}
+@keyframes caption {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+/* Record shelf and player */
+#work .copy {
+  width: 49%;
+}
+#work-title {
+  font-size: min(7.7vw, 14svh, 147px);
+}
+#discs {
+  display: flex;
+  gap: 4%;
+  margin-top: min(3.45vw, 6svh);
+  max-width: 735px;
+}
+#discs button {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  width: 30.66%;
+  font-size: 1rem;
+  transition: transform 0.5s var(--ease);
+}
+#discs canvas {
+  width: 100%;
+  margin-bottom: 1.3em;
+  filter: drop-shadow(0 0.6em 0.5em #1e4e543d);
+  transition:
+    transform 0.6s var(--ease),
+    filter 0.6s;
+}
+#discs strong {
+  font-size: clamp(17px, 1.8vw, 34px);
+  letter-spacing: -0.055em;
+  line-height: 1.1;
+}
+#discs span {
+  font-size: 0.88em;
+  letter-spacing: -0.02em;
+  margin-top: 0.38em;
+}
+#discs button:is(:hover, :focus-visible) canvas {
+  transform: translateY(-8%) rotate(11deg);
+  filter: drop-shadow(0 1.1em 0.7em #16444957);
+}
+#discs .selected canvas {
+  visibility: hidden;
+}
+#turn.player {
+  cursor: pointer;
+}
+body:has(#work.active) .model {
+  animation: none;
+}
+#work .copy,
+header,
+footer {
+  transition: opacity 0.4s;
+}
+.reading #work .copy,
+.reading header,
+.reading footer {
+  opacity: 0;
+}
+body.reading {
+  touch-action: none;
+  overflow: hidden;
+}
+.reading #machine {
+  z-index: 5;
+}
+.reading :is(main, header, footer, #machine) * {
+  pointer-events: none !important;
+}
+#skip {
+  position: fixed;
+  right: var(--inset);
+  bottom: var(--vertical);
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  z-index: 7;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.87rem;
+  padding: 0.82em 1.25em;
+  border-radius: 5em;
+}
+#flight {
+  position: fixed;
+  inset: 0 auto auto 0;
+  pointer-events: none;
+  z-index: 6;
+}
+#fallback-screen {
+  position: absolute;
+  left: 30%;
+  top: 29%;
+  width: 40%;
+  height: 27%;
+  border-radius: 15%;
+}
+#project.study .swatch {
+  border-radius: 1em;
+  overflow: hidden;
+  margin-bottom: 1.4em;
+  box-shadow: 0 1.2em 4em #08031977;
+}
+#project.study #piece {
+  touch-action: none;
+  cursor: ew-resize;
+}
+#study-controls,
+#study-controls label {
+  display: flex;
+  gap: 1em;
+  align-items: center;
+}
+#study-controls {
+  width: 100%;
+  justify-content: space-between;
+}
+#study-controls button {
+  border-radius: 2em;
+  padding: 0.6em 1.2em;
+  background: var(--paper);
+  color: var(--ink);
+}
+#study-controls input {
+  width: min(11vw, 184px);
+  accent-color: #ff6d30;
+}
+/* Pen strokes are timed individually, including the pen lift before the underline. */
+#signature {
+  display: block;
+  width: min(16vw, 26svh, 330px);
+  margin-top: min(2.5svh, 3vw);
+  color: #231650;
+  transform: rotate(-6deg);
+}
+#signature svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+#signature path {
+  stroke-dasharray: 1;
+}
+#signature:not(.signed) svg {
+  visibility: hidden;
+}
+@media (max-aspect-ratio: 9/10), (max-width: 740px) and (orientation: portrait) {
+  #chapter {
+    display: none;
+  }
+  #work .copy {
+    width: 100%;
+  }
+  #work .eyebrow {
+    margin-bottom: 0.8em;
+  }
+  body:has(#work.active) #machine {
+    --size: min(110vw, 50svh);
+  }
+  body:has(#contact.active) #machine {
+    --size: min(110vw, 50svh);
+  }
+  #work-title {
+    font-size: min(16.5vw, 8.6svh);
+  }
+  #discs {
+    margin-top: 3.1svh;
+    max-width: 46svh;
+  }
+  #discs strong {
+    font-size: min(5vw, 2.7svh);
+  }
+  #discs span {
+    font-size: clamp(11px, 3.13vw, 16px);
+  }
+  #discs canvas {
+    margin-bottom: 0.9em;
+  }
+  #process {
+    font-size: min(8.25vw, 5.3svh);
+  }
+  #process br {
+    display: none;
+  }
+  #inside .eyebrow {
+    display: none;
+  }
+  #timeline {
+    margin: 2svh 0;
+    --dot: 3.8svh;
+    --row: 5.1svh;
+  }
+  #timeline strong {
+    font-size: min(4.7vw, 2.38svh);
+  }
+  #timeline small {
+    font-size: min(3.8vw, 1.93svh);
+    line-height: 1.32;
+  }
+  #timeline span {
+    font-size: 0.8em;
+  }
+  #timeline button {
+    gap: 0 0.85em;
+  }
+  #inside .action {
+    padding: 0.7em 1.16em;
+    font-size: 0.9em;
+  }
+  #contact .stage {
+    padding-top: 11svh;
+  }
+  #contact #github {
+    margin-top: 1.45em;
+  }
+  #contact #contact-note {
+    margin-top: 1.55svh;
+  }
+  #signature {
+    width: 15svh;
+    margin-top: 1.15svh;
+  }
+  #study-controls input {
+    width: 32vw;
+  }
+  #project.study .experiment {
+    width: 100%;
+    margin: 0;
+  }
+}
+@media (max-height: 680px) and (orientation: portrait) {
+  #work .eyebrow {
+    margin-bottom: 0.4em;
+  }
+  body:has(#contact.active) #machine,
+  body:has(#work.active) #machine {
+    --size: 46svh;
+  }
+  #timeline {
+    margin: 1.2svh 0;
+  }
+  #timeline small {
+    font-size: 12px;
+  }
+  #timeline strong {
+    font-size: 14px;
+  }
+  #discs {
+    margin-top: 2.6svh;
+    max-width: 44svh;
+  }
+  #signature {
+    width: 14svh;
+  }
+  #contact #github {
+    margin-top: 1.15em;
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  #timeline {
+    margin: 2.4svh 0;
+  }
+  #timeline small {
+    font-size: 3.1svh;
+    line-height: 1.3;
+  }
+  #timeline strong {
+    font-size: 4svh;
+  }
+  #timeline span {
+    font-size: 0.75em;
+  }
+  #inside .eyebrow {
+    display: none;
+  }
+  #work-title {
+    font-size: 13svh;
+  }
+  #discs {
+    max-width: 74svh;
+  }
+  #discs canvas {
+    margin-bottom: 0.72em;
+  }
+  #contact #github {
+    margin-top: 1.2em;
+  }
+}
+
+@media (min-aspect-ratio: 3/5) and (max-aspect-ratio: 9/10) {
+  #work .copy {
+    width: auto;
+    align-self: center;
+  }
+  #work .eyebrow {
+    margin-bottom: 0.58em;
+  }
+  #work-title {
+    font-size: 8svh;
+  }
+  #discs {
+    width: 43svh;
+  }
+  #contact #contact-note {
+    font-size: 2.1svh;
+  }
+  #contact #mailto {
+    font-size: 4.2svh;
+  }
+  #contact #github {
+    margin-top: 1.1em;
+  }
+}
+@media (max-height: 355px) and (orientation: landscape) {
+  #inside .action {
+    display: none;
+  }
+  #discs {
+    max-width: 66svh;
+  }
+  #machine {
+    --size: 82svh;
+  }
+}
+@media (max-width: 340px) and (orientation: portrait) {
+  #contact #contact-note {
+    font-size: 14px;
   }
 }

@@ -1,9 +1,8 @@
-import { paint } from './art.js'
+import { paint, drawSketch } from './art.js'
 import { projects } from './content.js'
 import { chime } from './sound.js'
 
 const get = (selector) => document.querySelector(selector)
-const cover = get('#turn')
 const panel = get('#project')
 const piece = get('#piece')
 const sheet = get('#fabric')
@@ -40,7 +39,19 @@ function dissolve(canvas) {
 }
 
 export function initProjects(reduced) {
-  const data = projects[0]
+  let data = projects[0]
+  let timecode = 0
+  let paused = false
+  let dragX
+  const speed = get('#study-controls input')
+  const pause = get('#pause')
+  function playStudy(stop) {
+    paused = stop
+    pause.textContent = stop ? 'Play' : 'Pause'
+  }
+  pause.onclick = () => playStudy(!paused)
+  speed.oninput = () => playStudy(false)
+
   let view = 0
   let dirty = true
   let dust = []
@@ -78,6 +89,14 @@ export function initProjects(reduced) {
     dirty = true
   })
   function wave(event) {
+    if (data.sketch) {
+      if (dragX !== undefined && event.isPrimary) {
+        timecode += (event.clientX - dragX) * 0.043
+        dragX = event.clientX
+        dirty = true
+      }
+      return
+    }
     if (reduced.matches || !event.isPrimary) return
     const r = piece.getBoundingClientRect()
     const x = (event.clientX - r.left) / r.width
@@ -95,7 +114,13 @@ export function initProjects(reduced) {
   }
   piece.onpointermove = wave
   piece.onpointerdown = (event) => {
-    if (event.button !== 0 || !event.isPrimary || reduced.matches) return
+    if (event.button !== 0 || !event.isPrimary) return
+    if (data.sketch) {
+      piece.setPointerCapture(event.pointerId)
+      dragX = event.clientX
+      return
+    }
+    if (reduced.matches) return
     piece.setPointerCapture(event.pointerId)
     wave(event)
     drag = { dx: 0, dy: 0 }
@@ -107,6 +132,7 @@ export function initProjects(reduced) {
     if (!drag) target = 0
   }
   piece.onlostpointercapture = () => {
+    dragX = undefined
     target = 0
     drag = null
     release = true
@@ -121,8 +147,7 @@ export function initProjects(reduced) {
   }
 
   for (const data of projects) {
-    preload(data.cover)
-    for (const item of data.views) preload(item.image)
+    for (const item of data.views || []) preload(item.image)
   }
 
   const updateSize = () => {
@@ -146,8 +171,15 @@ export function initProjects(reduced) {
     )
   }
 
-  get('#work-title').textContent = data.title
-  get('#project-description').textContent = data.teaser
+  function preview(index) {
+    const project = projects[index]
+    if (!project.sketch) return images.get(project.views[0].image)
+    const canvas = document.createElement('canvas')
+    canvas.width = 552
+    canvas.height = 366
+    drawSketch(canvas, project.sketch, 0)
+    return canvas
+  }
 
   function selectView(selected) {
     const views = data.views
@@ -163,50 +195,68 @@ export function initProjects(reduced) {
     if (get('#work').inert || event.altKey || event.metaKey || event.ctrlKey) return
     if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return
     const offset = event.key === 'ArrowLeft' ? -1 : 1
-    if (panel.open) selectView(view + offset)
+    if (!panel.open) return
+    if (data.sketch) {
+      timecode += offset
+      dirty = true
+    } else selectView(view + offset)
   })
 
-  function open() {
+  function open(index, disc, throughScreen) {
+    data = projects[index]
     prepare()
     get('#detail-title').textContent = data.title
+    get('#project-type').textContent = data.type
     get('#medium').textContent = data.medium
     get('#description').textContent = data.description
-    get('#visit').href = data.url
-    get('#source').href = data.source
+    get('.links').hidden = !data.url
+    get('#visit').href = data.url || ''
+    get('#source').href = data.source || ''
     get('#source').hidden = !data.source
     view = 0
-    piece.setAttribute('aria-label', data.views[0].alt)
-    get('#views').replaceChildren(
-      ...data.views.map((item, i) => {
-        const button = document.createElement('button')
-        button.textContent = item.label
-        button.setAttribute('aria-pressed', i === 0)
-        button.onclick = () => selectView(i)
-        return button
-      }),
-    )
+    dragX = undefined
+    panel.classList.toggle('study', !!data.sketch)
+    get('#views').hidden = !!data.sketch
+    get('#study-controls').hidden = !data.sketch
+    get('.pull').hidden = !!data.sketch
+    sheet.hidden = true
+    lastFrame = -1
+    if (data.sketch) {
+      playStudy(reduced.matches)
+      timecode = 0
+      speed.value = 1
+      piece.setAttribute('aria-label', data.title + ' animated study. Drag or use the arrow keys to scrub.')
+    } else {
+      piece.setAttribute('aria-label', data.views[0].alt)
+      get('#views').replaceChildren(
+        ...data.views.map((item, i) => {
+          const button = document.createElement('button')
+          button.textContent = item.label
+          button.setAttribute('aria-pressed', i === 0)
+          button.onclick = () => selectView(i)
+          return button
+        }),
+      )
+    }
     chime(4)
     panel.showModal()
     panel.scrollTop = 0
     updateSize()
-    reveal(images.get(data.cover), swatch)
     if (reduced.matches) return
-    const from = cover.getBoundingClientRect()
-    const to = swatch.getBoundingClientRect()
-    const origin =
-      'translate(' +
-      (from.x - to.x) +
-      'px,' +
-      (from.y - to.y) +
-      'px) scale(' +
-      from.width / to.width +
-      ',' +
-      from.height / to.height +
-      ')'
-    swatch.animate([{ transform: origin }, { transform: 'none' }], {
-      duration: 880,
-      easing: 'cubic-bezier(.22,.66,.2,1)',
-    })
+    if (throughScreen) {
+      const rect = swatch.getBoundingClientRect()
+      const fromX = innerWidth / 2 - rect.width / 2 - rect.left
+      const fromY = innerHeight / 2 - rect.height / 2 - rect.top
+      const scale = Math.min(2.7, Math.max(1, innerWidth / rect.width))
+      const origin = 'translate(' + fromX + 'px,' + fromY + 'px) scale(' + scale + ')'
+      swatch.animate(
+        [
+          { transform: origin, transformOrigin: 'center' },
+          { transform: 'none', transformOrigin: 'center' },
+        ],
+        { duration: 850, easing: 'cubic-bezier(.22,.66,.2,1)' },
+      )
+    } else if (!data.sketch) reveal(disc, swatch)
     get('.notes').animate(
       [
         { opacity: 0, transform: 'translateY(20px)' },
@@ -214,9 +264,8 @@ export function initProjects(reduced) {
       ],
       { duration: 470, delay: 260, fill: 'backwards', easing: 'ease-out' },
     )
-    panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 390 })
+    panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: throughScreen ? 230 : 390 })
   }
-  get('#open-project').onclick = open
   get('.close').onclick = get('.back').onclick = () => panel.close()
   panel.addEventListener('close', () => {
     start = -Infinity
@@ -227,6 +276,16 @@ export function initProjects(reduced) {
   function draw(time, changed) {
     const still = reduced.matches
     const canvas = piece
+    if (data.sketch) {
+      const now = performance.now() / 1000
+      const dt = Math.max(0, Math.min(0.09, now - lastFrame))
+      if (!dirty && !changed && (paused || dt < 0.032)) return
+      if (!paused && lastFrame >= 0) timecode += dt * Number(speed.value)
+      lastFrame = now
+      dirty = false
+      drawSketch(canvas, data.sketch, timecode)
+      return
+    }
     const image = images.get(data.views[view].image)
     if (!image.naturalWidth) return
     const age = Math.max(0, Math.min(1, (performance.now() - start) / 960))
@@ -267,5 +326,5 @@ export function initProjects(reduced) {
     }
     ctx.globalAlpha = 1
   }
-  return { draw, prepare }
+  return { draw, prepare, open, preview }
 }

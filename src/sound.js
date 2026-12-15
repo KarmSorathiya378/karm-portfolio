@@ -94,5 +94,8 @@ export function whoosh(kind) {
   noise.connect(filter).connect(envelope).connect(master)
   noise.start()
   if (kind === 'spill') for (let i = 0; i < 6; i++) note(239 + i * 61, 0.14 + 0.055 * i, 0.062, 0.01, 0.36)
-  else if (kind === 'signal') for (let i = 0; i < 4; i++) note(chords[0][i] * 3, i * 0.175, 0.042, 0.021, 0.7)
+  else if (kind === 'drive') {
+    note(145, 0.02, 0.065, 0.01, 0.14)
+    note(220, 0.12, 0.047, 0.01, 0.21)
+  }
 }

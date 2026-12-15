@@ -1,3 +1,4 @@
+import { initPlayer } from './player.js'
 import { initJourney } from './journey.js'
 import { profile } from './content.js'
 import { initProjects } from './projects.js'
@@ -13,32 +14,65 @@ const markers = [...document.querySelectorAll('.steps a')]
 const explore = get('.explore')
 const viewer = get('#project')
 const journey = initJourney(reduced)
-const machine = initMachine(reduced, navigate, tipCup, journey.transmit)
+const machine = initMachine(reduced, navigate, tipCup, (index) => player.choose(index))
+const projects = initProjects(reduced)
+const player = initPlayer(machine, projects, reduced, arriveAtWork)
+function arriveAtWork() {
+  clearTimeout(settleTimer)
+  transition = null
+  position = 2
+  destination = 2
+  window.scrollTo({ top: chapters[2].offsetTop, behavior: 'instant' })
+  compose(position)
+  dirty = true
+  settle()
+}
+viewer.addEventListener('close', () => {
+  dirty = true
+  compose(2)
+  if (!reduced.matches)
+    document.querySelector('#work .copy').animate(
+      [
+        { opacity: 0, transform: 'translateY(14px)' },
+        { opacity: 1, transform: 'none' },
+      ],
+      { duration: 460, easing: 'ease-out' },
+    )
+})
+const signature = get('#signature')
+function sign() {
+  signature.classList.add('signed')
+  if (reduced.matches) return
+  let delay = 0
+  signature.querySelectorAll('path').forEach((path, i) => {
+    const duration = [540, 1020, 360, 220][i]
+    path.getAnimations().forEach((a) => a.cancel())
+    path.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], {
+      delay,
+      duration,
+      fill: 'backwards',
+      easing: 'ease-in-out',
+    })
+    delay += duration + 46
+  })
+}
+signature.onclick = sign
+let signed = false
 function tipCup(button) {
   if (journey.busy()) return
   transition = null
   clearTimeout(settleTimer)
-  journey.spill(button, machine, () => {
-    clearTimeout(settleTimer)
-    transition = null
-    position = 2
-    compose(position)
-    destination = 2
-    window.scrollTo({ top: chapters[2].offsetTop, behavior: 'instant' })
-    dirty = true
-    settle()
-  })
+  journey.spill(button, machine, arriveAtWork)
 }
-const projects = initProjects(reduced)
 const root = document.documentElement
 const colors = [
   [224, 219, 252],
   [25, 15, 64],
-  [20, 16, 36],
+  [176, 231, 216],
   [255, 210, 146],
   [255, 104, 48],
 ]
-const labels = ['Scroll to explore', 'Selected work', 'About me', 'Get in touch', 'Back to top']
+const labels = ['Scroll to explore', 'Pick a disc', 'About me', 'Get in touch', 'Back to top']
 let height = chapters[0].offsetHeight
 let active = -1
 let last = 0
@@ -81,7 +115,8 @@ function enter(index) {
   explore.hash = chapters[(index + 1) % chapters.length].id
   explore.classList.toggle('top', index === chapters.length - 1)
   get('#explore-label').textContent = labels[index]
-  root.style.setProperty('--fg', [1, 2].includes(index) ? 'var(--paper)' : 'var(--ink)')
+  get('#chapter').textContent = ['Intro', 'Process', 'Work', 'About', 'Contact'][index]
+  root.style.setProperty('--fg', index === 1 ? 'var(--paper)' : 'var(--ink)')
   root.style.setProperty('--accent', index === 4 ? 'var(--paper)' : 'var(--orange)')
   const meta = get('meta[name="theme-color"]')
   meta.content = 'rgb(' + colors[index].join(',') + ')'
@@ -93,6 +128,15 @@ function smooth(value) {
 }
 
 function compose(progress) {
+  if (progress > 3.94 && !signed) {
+    sign()
+    signed = true
+  }
+  if (progress < 3.6 && signed) {
+    signed = false
+    signature.classList.remove('signed')
+  }
+  root.style.setProperty('--progress', progress / 4)
   const nearest = Math.round(progress)
   if (active !== nearest) enter(nearest)
   const left = Math.min(chapters.length - 2, Math.floor(progress))
@@ -133,7 +177,7 @@ let touching = false
 let destination = null
 let transition = null
 function navigate(index) {
-  if (!chapters[index] || journey.busy()) return
+  if (!chapters[index] || journey.busy() || player.busy()) return
   clearTimeout(settleTimer)
   destination = index
   const top = chapters[index].offsetTop
@@ -148,7 +192,7 @@ function navigate(index) {
     start: performance.now(),
     from: scrollY,
     top,
-    duration: Math.min(1600, (Math.min(index, active) === 0 ? 1350 : 990) * Math.sqrt(distance)),
+    duration: Math.min(2450, (Math.min(index, active) === 0 ? 2110 : 1570) * Math.sqrt(distance)),
   }
 }
 for (const link of document.querySelectorAll('a[href^="#"]')) {
@@ -161,6 +205,11 @@ for (const link of document.querySelectorAll('a[href^="#"]')) {
 }
 window.addEventListener('keydown', (event) => {
   if (viewer.open || event.metaKey || event.ctrlKey || event.altKey) return
+  if (player.busy()) {
+    if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(event.key))
+      event.preventDefault()
+    return
+  }
   if (journey.busy()) {
     if (['Enter', ' ', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(event.key))
       event.preventDefault()
@@ -181,6 +230,7 @@ let startIndex = 0
 window.addEventListener(
   'touchstart',
   () => {
+    if (viewer.open || player.busy()) return
     transition = null
     touching = true
     destination = null
@@ -199,7 +249,7 @@ function settle() {
     // Slow frames during a multi-chapter jump can outlast the idle timer.
     // Keep the clicked destination until arrival or a new user gesture.
     if (destination !== null && Math.abs(scrollY - chapters[destination].offsetTop) > 1) return
-    if (destination === null && Math.abs(travel) > Math.min(0.072, 54 / height) && Math.abs(travel) < 0.5) {
+    if (destination === null && Math.abs(travel) > Math.min(0.105, 70 / height) && Math.abs(travel) < 0.5) {
       navigate(startIndex + Math.sign(travel))
     } else if (Math.abs(scrollY - chapters[nearest].offsetTop) > 1) {
       navigate(nearest)
@@ -210,7 +260,7 @@ function settle() {
       if (window.location.hash !== hash)
         history.replaceState(null, '', window.location.pathname + window.location.search + hash)
     }
-  }, 160)
+  }, 215)
 }
 window.addEventListener(
   'touchend',
@@ -222,18 +272,38 @@ window.addEventListener(
 )
 window.addEventListener('touchcancel', () => (touching = false))
 window.addEventListener('scroll', settle, { passive: true })
+// Accumulate high-resolution trackpad deltas into a single chapter move.
+// The tail of a fling cannot race through the remaining chapters.
+let wheelTotal = 0,
+  lastWheel = -Infinity
 window.addEventListener(
   'wheel',
   (event) => {
-    if (journey.busy()) {
+    if (viewer.open || event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return
+    if (journey.busy() || player.busy()) {
       event.preventDefault()
       return
     }
-    transition = null
-    if (destination !== null) {
+    if (reduced.matches) {
       destination = null
-      startIndex = active
+      return
     }
+    event.preventDefault()
+    const now = performance.now()
+    if (now - lastWheel > 180) wheelTotal = 0
+    lastWheel = now
+    const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? height : 1)
+    if (
+      transition &&
+      (Math.sign(transition.top - transition.from) === Math.sign(delta) || now - transition.start < 300)
+    )
+      return
+    if (Math.sign(wheelTotal) !== Math.sign(delta)) wheelTotal = 0
+    wheelTotal += delta
+    if (Math.abs(wheelTotal) < 32) return
+    const next = transition ? Math.round(transition.from / height) : active + Math.sign(wheelTotal)
+    wheelTotal = 0
+    navigate(next)
   },
   { passive: false },
 )
@@ -255,11 +325,21 @@ function tick(ms) {
     }
     dirty = true
   }
+  const loading = player.busy()
+  if (loading) {
+    player.tick(ms)
+    if (scrollY !== chapters[2].offsetTop) window.scrollTo(0, chapters[2].offsetTop)
+    dirty = true
+  }
   const raw = Math.min(chapters.length - 1, Math.max(0, scrollY / height))
   const moving = position !== raw
   if (reduced.matches || position === undefined || Math.abs(position - raw) < 0.0005) position = raw
-  else position += (raw - position) * (1 - Math.exp(-dt / 68))
-  if (moving || dirty) compose(reduced.matches ? Math.round(position) : position)
+  else {
+    const movement = (raw - position) * (1 - Math.exp(-dt / 104))
+    const limit = transition ? Infinity : dt / (position < 1 ? 1030 : 800)
+    position += Math.max(-limit, Math.min(limit, movement))
+  }
+  if (!viewer.open && (moving || dirty)) compose(reduced.matches ? Math.round(position) : position)
   const t = reduced.matches ? 0 : ms / 1000
   if (viewer.open) projects.draw(t, dirty)
   if (!viewer.open) {
