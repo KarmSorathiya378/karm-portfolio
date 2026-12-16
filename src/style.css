@@ -298,8 +298,7 @@ h1 {
   letter-spacing: -0.068em;
   font-weight: 730;
 }
-.period,
-.eyebrow svg {
+.period {
   color: var(--accent);
 }
 .copy p {
@@ -354,9 +353,10 @@ h1 {
   margin-bottom: 1.3em;
   letter-spacing: -0.02em;
 }
-.eyebrow svg {
-  width: 1.6em;
-  height: 1.6em;
+.monogram {
+  display: block;
+  width: 1.7em;
+  height: auto;
 }
 #machine {
   --size: min(55vw, 97svh, 1045px);
@@ -1590,63 +1590,60 @@ body.reading {
   }
 }
 
-/* Pip orbits the name and opens the desk keyboard. */
+/* The K and S share the sweep that finishes Karm's signature. */
 #keycap,
 .boot-icon {
-  display: inline-block;
+  display: inline-grid;
+  place-items: center;
   vertical-align: top;
-  width: 0.76em;
+  width: 0.75em;
   aspect-ratio: 1;
-  margin: -0.036em 0 0 0.09em;
-  border-radius: 50%;
-  transition: transform 0.38s var(--ease);
+  margin: -0.035em 0 0 0.114em;
 }
-:is(#keycap, .boot-icon) svg {
+#keycap {
+  border-radius: 0.12em;
+  transform: rotate(-6deg);
+  transition:
+    transform 0.32s var(--ease),
+    filter 0.32s;
+}
+#keycap svg,
+.boot-icon .monogram {
   width: 100%;
-  height: 100%;
-  overflow: visible;
-  animation: orbit-bob 4.5s ease-in-out infinite;
+  height: auto;
 }
-.orb-eyes {
-  transform-origin: 50px 48px;
-  animation: orbit-blink 4.9s infinite;
+#startup.ready ~ main #autograph path {
+  stroke-dasharray: 1;
+  animation: write-initial 0.33s 0.25s ease-in-out backwards;
 }
-.orb-moon {
-  animation: mini-moon 3.3s ease-in-out infinite alternate;
-}
-@keyframes orbit-bob {
-  0%,
-  100% {
-    transform: translateY(2%) rotate(-5deg);
+@keyframes write-initial {
+  from {
+    opacity: 0;
+    stroke-dashoffset: 1;
   }
-  50% {
-    transform: translateY(-7%) rotate(9deg);
+  9% {
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
   }
 }
-@keyframes orbit-blink {
-  0%,
-  83%,
-  89%,
-  100% {
-    scale: 1;
-  }
-  86% {
-    scale: 1 0.07;
-  }
+#startup.ready ~ main #autograph path:nth-child(2) {
+  animation-delay: 0.48s;
 }
-@keyframes mini-moon {
-  50% {
-    transform: translate(28px, 2px);
-  }
-  100% {
-    transform: translate(56px, 0);
-  }
+#startup.ready ~ main #autograph path:nth-child(3) {
+  animation-delay: 0.65s;
 }
-#keycap:hover {
-  transform: rotate(18deg) scale(1.15);
+#startup.ready ~ main #autograph path:nth-child(4) {
+  animation-delay: 0.89s;
+}
+#keycap:is(:hover, :focus-visible) {
+  transform: translateY(-5%) rotate(2deg) scale(1.09);
+  filter: drop-shadow(0 0.05em 0.04em #a42c1526);
 }
 #keycap:active {
-  transform: scale(0.89);
+  transform: scale(0.93);
+  transition-duration: 0.1s;
 }
 #startup {
   position: fixed;
@@ -2450,7 +2447,7 @@ body.reading {
 #key-rows [data-key='Space'] span {
   inset-inline: 1%;
 }
-#key-rows [data-key='Space'] svg {
+#key-rows [data-key='Space'] .monogram {
   height: 86%;
   width: 5cqw;
   position: absolute;
@@ -2555,7 +2552,7 @@ body.reading {
     height: 9.7cqw;
     padding: 1.3cqw;
   }
-  #key-rows [data-key='Space'] svg {
+  #key-rows [data-key='Space'] .monogram {
     width: 8cqw;
   }
   #dial {

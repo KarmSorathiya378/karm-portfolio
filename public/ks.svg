@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 122 96">
+  <title>Karm Sorathiya</title>
+  <defs>
+    <linearGradient id="ink" x1="0.35" y1="0" x2="0.5" y2="1">
+      <stop stop-color="#ff791f"/>
+      <stop offset=".45" stop-color="#ff5317"/>
+      <stop offset="1" stop-color="#ef3c0a"/>
+    </linearGradient>
+    <linearGradient id="fold" x2="1" y2="0.16">
+      <stop stop-color="#cd2c07"/>
+      <stop offset="1" stop-color="#ff5317" stop-opacity="0"/>
+    </linearGradient>
+    <path id="ks" d="M4 37 C8 22 27 3 38 4 C49 5 44 19 35 40 C46 27 58 11 69 5 C76 1 80 7 75 13 L43 44 C50 46 50 56 56 63 C64 75 82 77 115 62 C118 61 120 64 117 67 C102 81 74 91 55 80 C46 74 43 65 40 58 Q37 51 30 59 C25 69 20 78 17 86 C14 92 3 91 6 82 L31 21 Q20 28 12 42 C9 48 2 44 4 37 Z M109 30 C118 12 76 31 86 34 C94 37 110 37 111 46 C113 57 88 67 71 62 C63 60 60 54 64 48 Q67 44 70 49 C75 56 95 50 96 48 C86 44 69 46 69 35 C69 21 110 1 117 16 C121 23 115 30 111 32 Q108 33 109 30 Z"/>
+  </defs>
+  <use href="#ks" fill="#b32c0c" y="3.4"/>
+  <use href="#ks" fill="url(#ink)"/>
+  <path fill="url(#fold)" d="M35 40 Q45 28 53 20 L59 30 L43 44 Q37 44 31 50Z"/>
+  <path fill="#ffac64" d="M6 35 C12 21 33 1 40 7 C31 5 13 25 6 35 M74 29 C86 16 108 6 115 16 C105 11 88 20 74 29"/>
+</svg>

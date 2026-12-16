@@ -7,7 +7,7 @@ A miniature desk tells a story about designing interfaces and building the softw
 ## Explore the desk
 
 - Press the orange button on the TV case to turn the screen off and on.
-- Click the desk keyboard or the little planet next to Karm to meet Pip. Tap the keys or type a question on a physical keyboard, then press Enter. Pip reads the greeting and each answer aloud automatically. The dial mutes key sounds independently. Escape reverses the transition.
+- Click the desk keyboard or the handwritten KS next to Karm to meet Pip. Tap the keys or type a question on a physical keyboard, then press Enter. Pip reads the greeting and each answer aloud automatically. The dial mutes key sounds independently. Escape reverses the transition.
 - Scroll through the TV. Small screens and handwritten notes pass along the curves of the tunnel. Scroll, swipe or use the arrow keys to change your progress. The center star fills the screen as you reach the next chapter. Space pauses and resumes the flight. Escape skips it. Replay the flight from About.
 - Inside the computer, select a wireframe, open the case to see the code, then return to the finished interface.
 - Tip the mug or choose Work. Swipe through the five discs, use the arrows or click the edge of a disc to insert it. When the screen says READY, press the orange power switch on the casing. Eject or Escape returns to the rack.
@@ -29,6 +29,7 @@ Run `npm run build` for the static site in `dist/`. Run `npm run preview` to ser
 
 ## Edit the portfolio
 
+- `public/ks.svg` is the KS monogram used by the favicon, loader, chapter labels, spacebar and keyboard shortcut. The mask in `index.html` animates the pen strokes next to Karm’s name.
 - `index.html` holds the introduction, process, About copy, LinkedIn link and signature SVG. In `src/main.js`, the four stroke durations control the signature.
 - `src/content.js` contains the contact email, GitHub profile, and playable discs. Use the Marshell entry as a template for a product with screenshots. Customize disc artwork in `src/player.js`.
 - `src/main.js` handles chapter navigation and colors. `src/pose.js` defines the camera path. `src/machine.js` maps gestures to the model.

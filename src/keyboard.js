@@ -297,7 +297,7 @@ export function initKeyboard(park, reduced, load) {
       const legend = document.createElement('span')
       legend.textContent = glyphs[key] || key.toUpperCase()
       if (key === ' ') {
-        legend.replaceChildren(get('#keycap svg').cloneNode(true))
+        legend.replaceChildren(get('.boot-icon .monogram').cloneNode())
       }
       button.append(legend)
       if (digits.includes(key)) button.dataset.alt = upper(key)
