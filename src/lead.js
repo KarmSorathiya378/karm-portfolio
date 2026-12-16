@@ -152,9 +152,20 @@ export function initLead(sound, reduced) {
 
     // Match the tangent of the relief at both ends. A loose bend develops
     // under the TV as the plug approaches the socket.
-    const bendX = Math.min(ax + (0.115 - 0.036 * arc) * s, w - 0.042 * s)
-    const bendY = Math.max(ay + 0.074 * s, Math.min(ay + (0.137 - 0.015 * arc) * s, by - 0.089 * s))
-    const handle = Math.min((bendY - ay) * 0.52, 0.068 * s)
+    // When a disc centers the TV, the extra reach pulls out the loop.
+    // Blend the control points so the cable never snaps between shapes.
+    const width = bx - ax
+    const drop = by - ay
+    const stretch = smooth((width / s - 0.04) / 0.19)
+    const bendX = mix(Math.min(ax + (0.115 - 0.036 * arc) * s, w - 0.042 * s), ax + width * 0.14, stretch)
+    const bendY = mix(
+      Math.max(ay + 0.074 * s, Math.min(ay + (0.137 - 0.015 * arc) * s, by - 0.089 * s)),
+      ay + drop * 0.54,
+      stretch,
+    )
+    const handle = mix(Math.min((bendY - ay) * 0.52, 0.068 * s), drop * 0.21, stretch)
+    const tx = width * 0.09 * stretch
+    const ty = mix(handle, drop * 0.145, stretch)
     const approachAngle = Math.min(Math.PI, theta + Math.PI / 2)
     const ux = Math.cos(approachAngle)
     const uy = Math.sin(approachAngle)
@@ -163,17 +174,19 @@ export function initLead(sound, reduced) {
     const normal = 0.068 - 0.025 * lift
     const axial = normal + 0.119 * smooth(1 - angle / 90) ** 3
     const span = s * Math.min(1, 0.069 / (dy * axial + uy * normal))
-    const ex = bx - span * (dx * axial + ux * normal)
-    const ey = by - span * (dy * axial + uy * normal)
-    const elbow = normal * span * 0.55
-    const end = axial * span * 0.55
+    const ex = mix(bx - span * (dx * axial + ux * normal), ax + width * 0.49, stretch)
+    const ey = mix(by - span * (dy * axial + uy * normal), ay + drop * 0.88, stretch)
+    const end = mix(axial * span * 0.55, width * 0.19, stretch)
     const reach = (0.085 - 0.028 * lift) * s
+    const vx = mix(ux * reach, width * 0.148, stretch)
+    const vy = mix(uy * reach, drop * 0.078, stretch)
+    const elbow = mix((normal * span * 0.55) / reach, 1, stretch)
     wire.setAttribute(
       'd',
       `M${ax} ${ay}
-      C${ax} ${ay + handle} ${bendX} ${bendY - handle} ${bendX} ${bendY}
-      S${ex - ux * reach} ${ey - uy * reach} ${ex} ${ey}
-      C${ex + ux * elbow} ${ey + uy * elbow} ${bx - dx * end} ${by - dy * end} ${bx} ${by}`,
+      C${ax} ${ay + handle} ${bendX - tx} ${bendY - ty} ${bendX} ${bendY}
+      S${ex - vx} ${ey - vy} ${ex} ${ey}
+      C${ex + vx * elbow} ${ey + vy * elbow} ${bx - dx * end} ${by - dy * end} ${bx} ${by}`,
     )
   }
   return { anchor, draw }

@@ -363,6 +363,9 @@ export function initMachine(reduced, travel, spill, choose) {
       })
       if (!showed) {
         poster.hidden = true
+        // A direct link to Work can paint the fallback before WebGL is ready.
+        fallback.hidden = true
+        flight.hidden = true
         showed = true
       }
     } else {
