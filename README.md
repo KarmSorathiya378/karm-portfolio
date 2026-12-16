@@ -35,7 +35,7 @@ Run `npm run build` for the static site in `dist/`. Run `npm run preview` to ser
 - `src/main.js` handles chapter navigation and colors. `src/pose.js` defines the camera path. `src/machine.js` maps gestures to the model.
 - `src/computer.js` and `src/desk.js` build the 3D scene. Update the pre-rendered poses in `public/bot/` after changing the model or camera.
 - `src/journey.js` draws the sky, circuitry, portal and coffee spill. `src/travel.js` projects the screens and notes along the tunnel.
-- `src/lead.js` connects the headphone cable to the viewport socket.
+- `src/lead.js` bends the headphone cable and seats the plug in `public/audio/socket.webp`. The nine Blender renders in `public/audio/plug.webp` are stacked vertically from the connected angle to the loose angle. The two nearest views blend as the plug turns.
 - `src/keyboard.js` handles the virtual keyboard and Pip’s spectrum display. `src/sound.js` synthesizes the key strikes, score and effects. `src/monitor.js` draws the text, process and disc-loading screens.
 - `src/projects.js` manages the viewer, `src/fabric.js` bends the textured mesh and `src/art.js` draws the sketches and Canvas fallback.
 
