@@ -768,6 +768,20 @@ body.pouring #passage {
 #contact-title {
   font-size: min(8.75vw, 15vh, 165px);
 }
+.about-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.58em 1.35em;
+  margin-top: 1.1em;
+}
+.about-links .action {
+  margin: 0;
+  padding: 0.75em 1.12em;
+}
+.about-links #replay {
+  margin: 0;
+}
 #contact-note {
   margin-bottom: 0.5em;
 }

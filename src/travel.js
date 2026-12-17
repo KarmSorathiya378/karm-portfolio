@@ -5,11 +5,11 @@ import { chime, whoosh } from './sound.js'
 
 const order = [1, 2, 0, 3, 4]
 const notes = [
-  'Start with the parts.',
-  'Look a little closer.',
-  'Give ideas a home.',
-  'Follow the motion.',
-  'Let the code bloom.',
+  ['I test ideas', 'by making them.'],
+  ['I like unusual', 'designs.'],
+  ['I’m a UI designer', 'and full-stack dev.'],
+  ['I like color that', 'catches your eye.'],
+  ['I care about', 'typography.'],
 ]
 const memories = []
 function prepare() {
@@ -99,13 +99,17 @@ export function drawMemories(ctx, w, h, distance) {
     ctx.rotate(-0.13 * high * side)
     ctx.textAlign = 'center'
     ctx.fillStyle = '#fff7e2'
-    ctx.font = '650 ' + Math.max(10, size * (portrait ? 0.164 : 0.153)) + 'px Caveat,cursive'
-    ctx.fillText(quote, 0, 0, size * 1.64)
+    const typeSize = Math.max(10, size * (portrait ? 0.164 : 0.153))
+    ctx.font = '650 ' + typeSize + 'px Caveat,cursive'
+    const lineHeight = typeSize * 1.05
+    quote.forEach((line, row) =>
+      ctx.fillText(line, 0, (row - (quote.length - 1) / 2) * lineHeight, size * 1.64),
+    )
     ctx.strokeStyle = project.color
     ctx.lineWidth = Math.max(1.3, size * 0.011)
     ctx.beginPath()
-    ctx.moveTo(-size * 0.44, size * 0.065)
-    ctx.quadraticCurveTo(0, size * 0.02, size * 0.42, size * 0.06)
+    ctx.moveTo(-size * 0.44, size * 0.065 + lineHeight / 2)
+    ctx.quadraticCurveTo(0, size * 0.02 + lineHeight / 2, size * 0.42, size * 0.06 + lineHeight / 2)
     ctx.stroke()
     ctx.restore()
   }

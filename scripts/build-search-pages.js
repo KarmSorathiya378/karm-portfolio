@@ -173,7 +173,7 @@ for (const project of projects) {
   })
 }
 
-const paths = ['/', indexPath, ...projects.map(projectPath)]
+const paths = ['/', '/studio/', indexPath, ...projects.map(projectPath)]
 await writeFile(
   new URL('../dist/sitemap.xml', import.meta.url),
   `<?xml version="1.0" encoding="UTF-8"?>
