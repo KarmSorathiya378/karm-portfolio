@@ -1,11 +1,11 @@
 export const profile = {
   github: 'https://github.com/KarmSorathiya378',
   email: 'karmsorathiya532@gmail.com',
-  contactNote: 'Have a project in mind? Write to me at',
 }
 
 export const projects = [
   {
+    slug: 'marshell',
     title: 'Marshell',
     type: 'Desktop app',
     color: '#ff632a',
@@ -30,6 +30,7 @@ export const projects = [
   },
 
   {
+    slug: 'pc-builder-lab',
     title: 'PC Builder Lab',
     type: 'Simulator',
     color: '#32c6fb',
@@ -46,6 +47,7 @@ export const projects = [
     ],
   },
   {
+    slug: '3dhv',
     title: '3DHV',
     type: 'Learning lab',
     color: '#ffbd41',
@@ -62,6 +64,7 @@ export const projects = [
     ],
   },
   {
+    slug: 'orbit',
     title: 'Orbit',
     type: 'Motion study',
     color: '#9370ff',
@@ -71,6 +74,7 @@ export const projects = [
       'A few thousand points of light trace the edge of a dark sphere. The closer they get to the center, the faster they travel. Drag across the scene to turn the orbit.',
   },
   {
+    slug: 'bloom',
     title: 'Bloom',
     type: 'Motion study',
     color: '#ff75af',

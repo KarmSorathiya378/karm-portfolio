@@ -6,11 +6,112 @@
     <meta name="theme-color" content="#e0dbfc" />
     <meta
       name="description"
-      content="Karm Sorathiya’s interactive portfolio of UI design, full-stack development, and experiments with code."
+      content="Explore Karm Sorathiya’s UI design and full-stack development portfolio, featuring Marshell, PC Builder Lab, 3DHV, and interactive motion studies."
     />
+    <link rel="canonical" href="https://karm-sorathiya.vercel.app/" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta property="og:type" content="profile" />
+    <meta property="og:site_name" content="Karm Sorathiya" />
+    <meta property="og:title" content="Karm Sorathiya | UI Designer &amp; Full-Stack Developer" />
+    <meta
+      property="og:description"
+      content="Explore Marshell, PC Builder Lab, 3DHV, and motion studies by Karm Sorathiya."
+    />
+    <meta property="og:url" content="https://karm-sorathiya.vercel.app/" />
+    <meta property="og:image" content="https://karm-sorathiya.vercel.app/portfolio-preview.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Karm Sorathiya’s name beside a miniature retro computer, keyboard and coffee mug."
+    />
+    <meta property="profile:first_name" content="Karm" />
+    <meta property="profile:last_name" content="Sorathiya" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <title>Karm Sorathiya | UI Designer &amp; Full-Stack Developer</title>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://karm-sorathiya.vercel.app/#website",
+            "url": "https://karm-sorathiya.vercel.app/",
+            "name": "Karm Sorathiya",
+            "alternateName": "Karm Sorathiya Portfolio",
+            "inLanguage": "en",
+            "publisher": { "@id": "https://karm-sorathiya.vercel.app/#karm" }
+          },
+          {
+            "@type": "ProfilePage",
+            "@id": "https://karm-sorathiya.vercel.app/#profile",
+            "url": "https://karm-sorathiya.vercel.app/",
+            "name": "Karm Sorathiya | UI Designer & Full-Stack Developer",
+            "isPartOf": { "@id": "https://karm-sorathiya.vercel.app/#website" },
+            "mainEntity": { "@id": "https://karm-sorathiya.vercel.app/#karm" }
+          },
+          {
+            "@type": "Person",
+            "@id": "https://karm-sorathiya.vercel.app/#karm",
+            "name": "Karm Sorathiya",
+            "alternateName": "Karm",
+            "url": "https://karm-sorathiya.vercel.app/",
+            "jobTitle": ["UI Designer", "Full-Stack Developer"],
+            "sameAs": [
+              "https://github.com/KarmSorathiya378",
+              "https://www.linkedin.com/in/karm-sorathiya-b66214377"
+            ]
+          }
+        ]
+      }
+    </script>
     <link rel="icon" type="image/svg+xml" href="/ks.svg" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png" />
     <link rel="stylesheet" href="/src/style.css" />
-    <title>Karm Sorathiya — UI design &amp; full-stack development</title>
+    <noscript>
+      <style>
+        body {
+          background: #e0dbfc;
+        }
+        body > header {
+          position: relative;
+          inset: auto;
+          margin: 1.5rem 8vw;
+        }
+        main section,
+        main section:last-of-type {
+          height: auto;
+        }
+        main .stage {
+          position: static;
+          visibility: visible;
+          display: block;
+          pointer-events: auto;
+          padding: 2rem 8vw;
+        }
+        main .stage .copy {
+          width: auto;
+          max-width: 46rem;
+          padding: 0;
+        }
+        main :is(h1, h2) {
+          font-size: clamp(2.3rem, 9vw, 5rem);
+        }
+        .paper,
+        #machine,
+        #sound,
+        footer,
+        .rack,
+        #keycap,
+        #timeline,
+        #sketches,
+        #replay,
+        #copy-email,
+        #signature {
+          display: none !important;
+        }
+      </style>
+    </noscript>
   </head>
   <body>
     <svg height="0" width="0" class="symbols" aria-hidden="true">
@@ -100,7 +201,7 @@
                 </svg></button
               ><br />Sorathiya<span class="period">.</span>
             </h1>
-            <p>I design what you see and build what makes it work.</p>
+            <p>I design interfaces and build the full-stack software behind them.</p>
             <a href="#inside" class="action"
               >Take a look inside <svg class="diagonal"><use href="#arrow" /></svg
             ></a>
@@ -151,6 +252,7 @@
                 </button>
               </div>
             </div>
+            <a class="project-index" href="/projects/">Browse project details</a>
           </div>
         </div>
       </section>
@@ -178,9 +280,9 @@
         <div class="stage">
           <div class="copy">
             <h2 id="contact-title">Say hello.</h2>
-            <p id="contact-note"></p>
+            <p id="contact-note">Have a project in mind? Write to me at</p>
             <div class="address">
-              <a id="mailto"></a>
+              <a id="mailto" href="mailto:karmsorathiya532@gmail.com">karmsorathiya532@gmail.com</a>
               <button id="copy-email" aria-label="Copy email" title="Copy email">
                 <svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7">
                   <rect x="8" y="8" width="12" height="13" rx="2" />
@@ -190,14 +292,14 @@
               <span id="copied" role="status"></span>
             </div>
             <div class="socials">
-              <a id="github" target="_blank" rel="noopener"
+              <a id="github" href="https://github.com/KarmSorathiya378" target="_blank" rel="noopener me"
                 >GitHub <svg class="ne"><use href="#arrow" /></svg
               ></a>
               <a
                 id="linkedin"
                 href="https://www.linkedin.com/in/karm-sorathiya-b66214377"
                 target="_blank"
-                rel="noopener"
+                rel="noopener me"
                 >LinkedIn <svg class="ne"><use href="#arrow" /></svg
               ></a>
             </div>

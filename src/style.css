@@ -1326,6 +1326,14 @@ body:has(#project[open]) :is(header, footer, #work .copy) {
 #work-title {
   font-size: min(7.7vw, 14svh, 147px);
 }
+.project-index {
+  display: block;
+  width: fit-content;
+  margin: 0.5em auto 0;
+  font-size: 0.8rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
 #turn.player {
   cursor: pointer;
 }

@@ -100,10 +100,6 @@ let dirty = true
 let position
 
 initAudio(get('#sound'))
-get('#contact-note').textContent = profile.contactNote
-get('#mailto').textContent = profile.email
-get('#github').href = profile.github
-get('#mailto').href = 'mailto:' + profile.email
 let timer
 get('#copy-email').onclick = async () => {
   const status = get('#copied')
