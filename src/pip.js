@@ -2,7 +2,7 @@ import { NeuralNetwork } from '@nlpjs/neural'
 import { projects } from './content.js'
 
 // Short examples train the intent classifier entirely on the visitor's device.
-// The answer bank uses the public portfolio for facts and labels possible projects as ideas.
+// The answer bank uses the public portfolio and details Karm has shared for visitors.
 const corpus = {
   intro:
     'who is karm|karm sorathiya|about karm|tell me about him|what does he do|who made this|introduce yourself|who built this portfolio|his background|meet karm|what is his role|what is his profession|what do you do|is he a designer|developer|biography|name|about you',
@@ -13,11 +13,13 @@ const corpus = {
   tools:
     'skills|tech stack|languages|technologies|frameworks|what does he code in|which tools|tools|frontend|backend|react|python|javascript|full stack|what programming languages does he know|what can he do|what does he use',
   design:
-    'design process|process|wireframe|user experience|how does he work|workflow|how does he design|approach|design philosophy|design style|ux|ui design|how does he build things',
+    'design process|process|wireframe|user experience|how does he work|workflow|how does he design|approach|ux|ui design|how does he build things',
+  style:
+    'design style|design philosophy|visual style|typography|colors|colour palette|why those colors|what makes his designs stand out|what does his work look like',
   future:
-    'future ideas|future work|upcoming projects|what is next|next project|next design|what might he build next',
+    'future ideas|future work|upcoming projects|what is next|next project|next design|what might he build next|professional network|linkedin alternative|knowledge sharing',
   hobbies:
-    'hobbies|hobby|what does he like|outside work|after hours|interests|passions|for fun|what inspires him|free time|what does he love|fun fact|interested in|experiments|personal|creative coding|sketches',
+    'hobbies|hobby|what does he like|outside work|after hours|interests|passions|for fun|what inspires him|free time|what does he love|fun fact|interested in|experiments|personal|creative coding|sketches|unusual designs|why does he design|what got him into design',
   contact:
     'email|contact|reach out|how can i get in touch|hire|can i hire him|available|availability|opportunities|collaborate|work together|freelance|write to him|mail|connect|rates|project inquiry|job|how to contact karm',
   social:
@@ -61,8 +63,8 @@ const recs = ['Projects', 'Skills', 'Contact']
 const albums = projects.map((p) => p.title)
 const topics = {
   intro: [
-    'Karm is a UI designer who makes digital controls feel physical. Try the sound switch on the Work page. The headphone plug slides into its socket.',
-    ['Design process', 'Marshell', 'Future ideas'],
+    'Karm is a UI designer and full-stack developer. He likes making things and testing different ways to use them. Here, you pick a project by putting a disc in a TV.',
+    ['Design style', 'Design process', 'Future ideas'],
   ],
   hello: ['Hey! I’m Pip. I live in Karm’s keyboard. Want a tour of his work, or a way to reach him?', recs],
   helper: [
@@ -74,28 +76,32 @@ const topics = {
     albums,
   ],
   tools: [
-    'Karm works with React, Next.js, Tailwind CSS, JavaScript, Node.js and Python. His hardware labs also bring 3D into the browser.',
+    'Karm builds across the full stack. He works with React, Next.js, Tailwind CSS, JavaScript, Node.js and Python. His hardware labs also use 3D in the browser.',
     ['Process', 'Hardware', 'Marshell'],
   ],
   design: [
     'Watch what happens when you insert a disc. The TV shows that it’s reading, then tells you when it’s ready. An arrow points to the power button. The feedback gives you a next step at the moment you need it.',
     ['Marshell', 'Future ideas', 'This website'],
   ],
+  style: [
+    'Karm likes colors that catch your eye and typography that gives a screen personality. Look at the oversized lettering, lavender backdrop, and orange accents on the home screen.',
+    ['Design process', 'Experiments', 'Projects'],
+  ],
   future: [
-    'One idea inspired by Karm’s hardware labs is a virtual repair bench. Imagine a PC that won’t boot. You trace the cables, check the connections, and hear the fans spin up when you find the fix.',
-    ['Another idea', 'PC Builder Lab', 'Contact'],
+    'Karm’s next idea is an alternative to LinkedIn. He wants to make a place where people can meet, reach out to each other, and share what they know.',
+    ['Tell me more', 'Contact', 'Projects'],
   ],
-  marshellidea: [
-    'One possible Marshell experiment is a handoff view. Imagine sharing a task, its terminal output, and a preview as a snapshot. A teammate could see where you left off and what to try next.',
-    ['Another idea', 'Marshell', 'Contact'],
+  networkdetails: [
+    'Sharing knowledge is part of how people would find and connect with each other. If you’re curious about timing or want to talk about the idea, reach out to Karm.',
+    ['Email Karm', 'Design style', 'Projects'],
   ],
-  motionidea: [
-    'Here’s another concept. Build a small motion studio where you can draw a curve, scrub it with a dial, and feel how timing changes the same animation. Orbit and Bloom are good starting points for exploring that.',
-    ['Orbit', 'Bloom', 'Projects'],
+  projectplans: [
+    'For updates about that project, ask Karm directly. You can also load its disc to see how the current version works.',
+    ['Email Karm', 'Projects'],
   ],
   hobbies: [
-    'Karm likes taking computers apart in a browser. After hours, he plays with code, drawing orbits of light and flowers made of curves.',
-    ['Orbit', 'Bloom', 'Hardware'],
+    'Karm enjoys making things and testing unusual designs. Orbit and Bloom are two of those experiments. One draws with moving points of light. The other builds a flower from curves.',
+    ['Orbit', 'Bloom', 'Design style'],
   ],
   contact: [
     'Use the Email Karm button to get in touch. If you have a project in mind, send a short note about your idea and timing.',
@@ -153,12 +159,12 @@ const technology = [
 const projectFollowup = { summary: 'more', more: 'design', design: 'stack', stack: 'end', end: 'end' }
 const topicFollowup = {
   greeting: 'intro',
-  intro: 'design',
+  intro: 'style',
   tools: 'design',
+  style: 'design',
   design: 'future',
-  marshellidea: 'future',
-  future: 'motionidea',
-  motionidea: 'hobbies',
+  future: 'networkdetails',
+  networkdetails: 'contact',
   hardware: 'work',
   work: 'hardware',
   hobbies: 'hardware',
@@ -189,9 +195,16 @@ export function createAssistant() {
       intent = 'unknown'
     if (/built|builds?|makes?|made/i.test(query) && !/this|site|portfolio|how/i.test(query)) intent = 'work'
     if (/how.*(make|design|build)/i.test(query) && !/this|site|portfolio/i.test(query)) intent = 'design'
-    if (/\bdesign (process|style|philosophy|approach)\b/i.test(query)) intent = 'design'
+    if (/\bdesign (process|approach)\b/i.test(query)) intent = 'design'
+    if (/\b(design (style|philosophy)|visual style|typography|colou?rs?|palettes?)\b/i.test(query))
+      intent = 'style'
     if (/work(ing)? on/i.test(query)) intent = 'work'
-    if (/passions?|leisure/i.test(query)) intent = 'hobbies'
+    if (
+      /\b(passions?|leisure|experiments?|unusual (?:designs?|things)|what does (?:he|karm) enjoy|(?:got|did) (?:him|he|karm) (?:get )?into (?:ui )?design)\b/i.test(
+        query,
+      )
+    )
+      intent = 'hobbies'
     const ids = aliases.flatMap((re, i) => (re.test(query) ? [i] : []))
     const follow = /\b(it|that|this one|more|details|its|again|else|another)\b/i.test(query)
     if (
@@ -211,13 +224,20 @@ export function createAssistant() {
     if (/^about$|^him$|^about him$/i.test(query)) intent = 'intro'
     if (/your name|what are you called/i.test(query)) intent = 'helper'
     const asksFuture =
-      /\b(future|upcoming|roadmap|what(?:['’]s| is| comes) next|next (?:idea|project|design|for|year|month)|(?:build|design|work on) next|plans? to (?:build|design|make)|planning to (?:build|design|make))\b/i.test(
+      /\b(future|upcoming|roadmap|what(?:['’]s| is| comes) next|next (?:idea|project|design|for|year|month)|new (?:thing|idea|project)|(?:build(?:ing)?|design(?:ing)?|work(?:ing)? on) next|plans? to (?:build|design|make)|planning to (?:build|design|make))\b/i.test(
         query,
       )
-    const asksAnotherIdea = /^another idea[?.!]?$/i.test(query)
-    if (asksFuture || asksAnotherIdea) {
-      if (asksAnotherIdea) intent = previous === 'future' ? 'motionidea' : 'future'
-      else intent = (ids[0] ?? disc) === 0 ? 'marshellidea' : 'future'
+    const asksAboutNetwork =
+      /\b(professional network(?:ing)?|(?:networking|knowledge[- ]sharing) (?:app|site|platform|project)|(?:alternative to|like|replace|instead of) linked ?in|linked ?in (?:alternative|replacement)|share knowledge)\b/i.test(
+        query,
+      )
+    const asksRelease = /\b(launch(?:es|ing)?|release date|release timing)\b/i.test(query)
+    const asksTiming = asksRelease || /^(when\b|what is it called\b)/i.test(query)
+    const talkingAboutNetwork = previous === 'future' || previous === 'networkdetails'
+    if (asksAboutNetwork || (talkingAboutNetwork && asksTiming && !ids.length)) {
+      intent = asksTiming ? 'networkdetails' : 'future'
+    } else if (asksFuture || (ids.length && asksRelease)) {
+      intent = ids.length && !/\bafter\b/i.test(query) ? 'projectplans' : 'future'
     } else if (ids.length > 1) {
       const both = ids.includes(1) && ids.includes(2) && ids.length === 2
       previous = both ? 'hardware' : 'work'
@@ -262,7 +282,7 @@ export function createAssistant() {
       }
     }
     if (intent === 'more') intent = topicFollowup[previous] || 'work'
-    else if (intent === 'intro' && previous === 'intro') intent = 'design'
+    else if (intent === 'intro' && previous === 'intro') intent = 'style'
     previous = intent
     disc = -1
     const [text, choices] = topics[intent] || topics.unknown

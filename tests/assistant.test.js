@@ -36,29 +36,45 @@ test('Pip answers portfolio questions and declines missing facts', () => {
   assert.equal(createAssistant().answer('What is the capital of France?').clip, 'unknown')
   const intro = createAssistant().answer('Who is Karm Sorathiya?')
   assert.match(intro.text, /^Karm is a UI designer\b/)
+  assert.match(intro.text, /full-stack developer/)
   assert.doesNotMatch(intro.text, /sorathiya/i)
   const contact = createAssistant().answer('email')
   assert.ok(contact.choices.includes('Email Karm'))
   assert.doesNotMatch(contact.text, /sorathiya/i)
 })
 
-test('Pip gives design examples and frames future concepts as ideas', () => {
+test('Pip describes Karm’s style, experiments and next project in his own terms', () => {
   const pip = createAssistant()
-  assert.equal(createAssistant().answer('Tell me about Karm’s design style').clip, 'design')
   const replies = [
     pip.answer('Meet Karm'),
     pip.answer('Tell me more'),
-    pip.answer('Future ideas'),
-    pip.answer('Another idea'),
+    pip.answer('What do you mean by typography?'),
+    pip.answer('What is Karm building next?'),
+    pip.answer('Tell me more'),
   ]
   assert.deepEqual(
     replies.map(({ clip }) => clip),
-    ['intro', 'design', 'future', 'motionidea'],
+    ['intro', 'style', 'style', 'future', 'networkdetails'],
   )
-  assert.match(replies[2].text, /one idea/i)
-  assert.match(replies[3].text, /another concept/i)
+  assert.match(replies[1].text, /colors.*typography/i)
+  assert.match(replies[3].text, /alternative to LinkedIn/i)
+  assert.match(replies[3].text, /share what they know/i)
+  assert.ok(replies[4].choices.includes('Email Karm'))
   for (const reply of replies) clipExists(reply)
 
+  assert.equal(pip.answer('When will it launch?').clip, 'networkdetails')
+  assert.equal(pip.answer('LinkedIn').clip, 'social')
+  assert.equal(pip.answer('Is Karm making a LinkedIn alternative?').clip, 'future')
+  assert.equal(pip.answer('Experiments').clip, 'hobbies')
+  assert.match(createAssistant().answer('What got Karm into design?').text, /testing unusual designs/i)
+
+  const marshell = pip.answer('What could he build next for Marshell?')
+  assert.equal(marshell.clip, 'projectplans')
+  clipExists(marshell)
+})
+
+test('Project follow-ups cover details, design and technology', () => {
+  const pip = createAssistant()
   for (const [i, project] of projects.entries()) {
     const start = pip.answer(project.title)
     assert.ok(start.choices.includes('Design choice'))
@@ -74,11 +90,6 @@ test('Pip gives design examples and frames future concepts as ideas', () => {
   const final = pip.answer('Tell me more')
   assert.equal(final.clip, 'projectend')
   clipExists(final)
-
-  const marshell = pip.answer('What could he build next for Marshell?')
-  assert.equal(marshell.clip, 'marshellidea')
-  assert.match(marshell.text, /one possible/i)
-  clipExists(marshell)
 })
 
 test('Every suggested project leads to the right disc with its own context and voice', () => {
