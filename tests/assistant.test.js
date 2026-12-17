@@ -35,11 +35,50 @@ test('Pip answers portfolio questions and declines missing facts', () => {
   assert.equal(createAssistant().answer('How old is Karm?').clip, 'unknown')
   assert.equal(createAssistant().answer('What is the capital of France?').clip, 'unknown')
   const intro = createAssistant().answer('Who is Karm Sorathiya?')
-  assert.match(intro.text, /\bKarm\b/)
+  assert.match(intro.text, /^Karm is a UI designer\b/)
   assert.doesNotMatch(intro.text, /sorathiya/i)
   const contact = createAssistant().answer('email')
   assert.ok(contact.choices.includes('Email Karm'))
   assert.doesNotMatch(contact.text, /sorathiya/i)
+})
+
+test('Pip gives design examples and frames future concepts as ideas', () => {
+  const pip = createAssistant()
+  assert.equal(createAssistant().answer('Tell me about Karm’s design style').clip, 'design')
+  const replies = [
+    pip.answer('Meet Karm'),
+    pip.answer('Tell me more'),
+    pip.answer('Future ideas'),
+    pip.answer('Another idea'),
+  ]
+  assert.deepEqual(
+    replies.map(({ clip }) => clip),
+    ['intro', 'design', 'future', 'motionidea'],
+  )
+  assert.match(replies[2].text, /one idea/i)
+  assert.match(replies[3].text, /another concept/i)
+  for (const reply of replies) clipExists(reply)
+
+  for (const [i, project] of projects.entries()) {
+    const start = pip.answer(project.title)
+    assert.ok(start.choices.includes('Design choice'))
+    const details = pip.answer('Tell me more')
+    const design = pip.answer('Tell me more')
+    assert.equal(details.clip, 'disc' + i + 'more')
+    assert.equal(design.clip, 'disc' + i + 'design')
+    assert.equal(design.project, i)
+    assert.ok(design.choices.includes('Load ' + project.title))
+    assert.equal(pip.answer('Tell me more').clip, 'disc' + i + 'stack')
+    clipExists(design)
+  }
+  const final = pip.answer('Tell me more')
+  assert.equal(final.clip, 'projectend')
+  clipExists(final)
+
+  const marshell = pip.answer('What could he build next for Marshell?')
+  assert.equal(marshell.clip, 'marshellidea')
+  assert.match(marshell.text, /one possible/i)
+  clipExists(marshell)
 })
 
 test('Every suggested project leads to the right disc with its own context and voice', () => {

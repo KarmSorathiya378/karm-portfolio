@@ -2,7 +2,7 @@ import { NeuralNetwork } from '@nlpjs/neural'
 import { projects } from './content.js'
 
 // Short examples train the intent classifier entirely on the visitor's device.
-// The answer bank deliberately draws only from the public portfolio.
+// The answer bank uses the public portfolio for facts and labels possible projects as ideas.
 const corpus = {
   intro:
     'who is karm|karm sorathiya|about karm|tell me about him|what does he do|who made this|introduce yourself|who built this portfolio|his background|meet karm|what is his role|what is his profession|what do you do|is he a designer|developer|biography|name|about you',
@@ -13,7 +13,9 @@ const corpus = {
   tools:
     'skills|tech stack|languages|technologies|frameworks|what does he code in|which tools|tools|frontend|backend|react|python|javascript|full stack|what programming languages does he know|what can he do|what does he use',
   design:
-    'design process|process|wireframe|user experience|how does he work|workflow|how does he design|approach|design philosophy|ux|ui design|how does he build things',
+    'design process|process|wireframe|user experience|how does he work|workflow|how does he design|approach|design philosophy|design style|ux|ui design|how does he build things',
+  future:
+    'future ideas|future work|upcoming projects|what is next|next project|next design|what might he build next',
   hobbies:
     'hobbies|hobby|what does he like|outside work|after hours|interests|passions|for fun|what inspires him|free time|what does he love|fun fact|interested in|experiments|personal|creative coding|sketches',
   contact:
@@ -59,8 +61,8 @@ const recs = ['Projects', 'Skills', 'Contact']
 const albums = projects.map((p) => p.title)
 const topics = {
   intro: [
-    'Karm designs interfaces and builds the software behind them, from the first wireframe to the backend. He also makes virtual hardware labs.',
-    recs,
+    'Karm is a UI designer who makes digital controls feel physical. Try the sound switch on the Work page. The headphone plug slides into its socket.',
+    ['Design process', 'Marshell', 'Future ideas'],
   ],
   hello: ['Hey! I’m Pip. I live in Karm’s keyboard. Want a tour of his work, or a way to reach him?', recs],
   helper: [
@@ -76,8 +78,20 @@ const topics = {
     ['Process', 'Hardware', 'Marshell'],
   ],
   design: [
-    'Karm starts with the flow on paper, connects the interface to working code, then refines the timing and feedback. Try the three steps inside the TV.',
-    ['Skills', 'This website', 'Projects'],
+    'Watch what happens when you insert a disc. The TV shows that it’s reading, then tells you when it’s ready. An arrow points to the power button. The feedback gives you a next step at the moment you need it.',
+    ['Marshell', 'Future ideas', 'This website'],
+  ],
+  future: [
+    'One idea inspired by Karm’s hardware labs is a virtual repair bench. Imagine a PC that won’t boot. You trace the cables, check the connections, and hear the fans spin up when you find the fix.',
+    ['Another idea', 'PC Builder Lab', 'Contact'],
+  ],
+  marshellidea: [
+    'One possible Marshell experiment is a handoff view. Imagine sharing a task, its terminal output, and a preview as a snapshot. A teammate could see where you left off and what to try next.',
+    ['Another idea', 'Marshell', 'Contact'],
+  ],
+  motionidea: [
+    'Here’s another concept. Build a small motion studio where you can draw a curve, scrub it with a dial, and feel how timing changes the same animation. Orbit and Bloom are good starting points for exploring that.',
+    ['Orbit', 'Bloom', 'Projects'],
   ],
   hobbies: [
     'Karm likes taking computers apart in a browser. After hours, he plays with code, drawing orbits of light and flowers made of curves.',
@@ -122,13 +136,42 @@ const summaries = [
   'Orbit is a motion study. Thousands of points trace a sphere of light. Drag the preview to spin it or slow it down with the speed slider.',
   'Bloom draws a six-petaled flower from hundreds of curves. Drag across the preview to wind up the petals, then freeze the drawing.',
 ]
+const designChoices = [
+  'Marshell keeps terminals, the mobile preview, and the task board in one workspace. You can run a command, see what changed, and update the task without losing your place.',
+  'PC Builder Lab gives you two ways to understand the same build. The 3D view shows where the parts actually sit. The wiring diagram helps you follow a connection when the case gets crowded.',
+  'In 3DHV, each pin links the physical part you’re looking at to its explanation. Rotate the board to find a socket, then open its pin to learn what it does.',
+  'Orbit makes speed part of the drawing. The points move faster as they pass closer to the center. Drag to change the view, then slow it down to see how depth affects the motion.',
+  'Bloom uses one repeated curve and a tiny change in angle to build an entire flower. Dragging lets you feel how the same rule makes a tight spiral or an open shape.',
+]
+const technology = [
+  'Marshell runs a Next.js interface in Tauri. A Rust engine handles the terminal sessions and keeps workspaces available offline.',
+  'PC Builder Lab uses React and Three.js for a virtual workbench you can switch between 2D and 3D.',
+  '3DHV links interactive 3D hardware models with numbered explanations and six different question formats.',
+  'Orbit uses JavaScript and Canvas to move thousands of points along curved paths.',
+  'Bloom builds up a flower with hundreds of Canvas curves. A small turn between strokes creates the petals.',
+]
+const projectFollowup = { summary: 'more', more: 'design', design: 'stack', stack: 'end', end: 'end' }
+const topicFollowup = {
+  greeting: 'intro',
+  intro: 'design',
+  tools: 'design',
+  design: 'future',
+  marshellidea: 'future',
+  future: 'motionidea',
+  motionidea: 'hobbies',
+  hardware: 'work',
+  work: 'hardware',
+  hobbies: 'hardware',
+}
+
 export function createAssistant() {
-  let previous = 'intro',
-    disc = -1
+  let previous = 'greeting',
+    disc = -1,
+    projectDetail
   const greeting = {
     clip: 'greeting',
     text: 'Hi, I’m Pip. Ask me anything about Karm or pick a project to load into the TV.',
-    choices: ['Meet Karm', 'Projects', 'Skills', 'Contact'],
+    choices: ['Meet Karm', 'Projects', 'Future ideas', 'Contact'],
   }
   function answer(query) {
     if (!classifier) train()
@@ -146,6 +189,7 @@ export function createAssistant() {
       intent = 'unknown'
     if (/built|builds?|makes?|made/i.test(query) && !/this|site|portfolio|how/i.test(query)) intent = 'work'
     if (/how.*(make|design|build)/i.test(query) && !/this|site|portfolio/i.test(query)) intent = 'design'
+    if (/\bdesign (process|style|philosophy|approach)\b/i.test(query)) intent = 'design'
     if (/work(ing)? on/i.test(query)) intent = 'work'
     if (/passions?|leisure/i.test(query)) intent = 'hobbies'
     const ids = aliases.flatMap((re, i) => (re.test(query) ? [i] : []))
@@ -166,49 +210,59 @@ export function createAssistant() {
       intent = 'work'
     if (/^about$|^him$|^about him$/i.test(query)) intent = 'intro'
     if (/your name|what are you called/i.test(query)) intent = 'helper'
-    if (ids.length > 1) {
+    const asksFuture =
+      /\b(future|upcoming|roadmap|what(?:['’]s| is| comes) next|next (?:idea|project|design|for|year|month)|(?:build|design|work on) next|plans? to (?:build|design|make)|planning to (?:build|design|make))\b/i.test(
+        query,
+      )
+    const asksAnotherIdea = /^another idea[?.!]?$/i.test(query)
+    if (asksFuture || asksAnotherIdea) {
+      if (asksAnotherIdea) intent = previous === 'future' ? 'motionidea' : 'future'
+      else intent = (ids[0] ?? disc) === 0 ? 'marshellidea' : 'future'
+    } else if (ids.length > 1) {
       const both = ids.includes(1) && ids.includes(2) && ids.length === 2
+      previous = both ? 'hardware' : 'work'
+      disc = -1
       return {
         clip: both ? 'hardware' : 'multiple',
         text: both ? topics.hardware[0] : 'Choose a disc and I’ll tell you more about that project.',
         choices: ids.map((i) => albums[i]),
       }
-    }
-    if (
+    } else if (
       ids.length ||
-      (disc >= 0 && (follow || intent === 'more' || /open|load|play|source|stack/i.test(query)))
+      (disc >= 0 &&
+        (follow || intent === 'more' || /open|load|play|source|stack|^design choice$/i.test(query)))
     ) {
       const id = ids[0] ?? disc
       const project = projects[id]
-      const repeat = disc === id
-      disc = id
-      previous = 'disc'
       const technical = /stack|tools|technolog|built with|made with|language/i.test(query)
-      const tech = [
-        'Marshell runs a Next.js interface in Tauri. A Rust engine handles the terminal sessions and keeps workspaces available offline.',
-        'PC Builder Lab uses React and Three.js for a virtual workbench you can switch between 2D and 3D.',
-        '3DHV links interactive 3D hardware models with numbered explanations and six different question formats.',
-        'Orbit uses JavaScript and Canvas to move thousands of points along curved paths.',
-        'Bloom builds up a flower with hundreds of Canvas curves. A small turn between strokes creates the petals.',
-      ]
-      const text = technical ? tech[id] : repeat ? project.description : summaries[id]
+      const design = /\b(design|ui|ux|layout|interface)\b/i.test(query)
+      const detail = technical
+        ? 'stack'
+        : design
+          ? 'design'
+          : disc === id
+            ? projectFollowup[projectDetail]
+            : 'summary'
+      disc = id
+      projectDetail = detail
+      previous = 'disc'
+      const text = {
+        summary: summaries[id],
+        more: project.description,
+        design: designChoices[id],
+        stack: technology[id],
+        end: 'You can load this disc to explore the interaction for yourself, or choose another project.',
+      }[detail]
+      const option = detail === 'summary' || detail === 'more' ? 'Design choice' : 'Future ideas'
       return {
-        clip: 'disc' + id + (technical ? 'stack' : repeat ? 'more' : ''),
+        clip: detail === 'end' ? 'projectend' : 'disc' + id + (detail === 'summary' ? '' : detail),
         text,
-        choices: ['Load ' + project.title, ...(project.source ? ['Source'] : []), 'Projects'],
+        choices: ['Load ' + project.title, ...(project.source ? ['Source'] : []), option, 'Projects'],
         project: id,
       }
     }
-    if (intent === 'more')
-      intent =
-        {
-          intro: 'tools',
-          tools: 'design',
-          design: 'site',
-          hardware: 'work',
-          work: 'hardware',
-          hobbies: 'hardware',
-        }[previous] || 'work'
+    if (intent === 'more') intent = topicFollowup[previous] || 'work'
+    else if (intent === 'intro' && previous === 'intro') intent = 'design'
     previous = intent
     disc = -1
     const [text, choices] = topics[intent] || topics.unknown
