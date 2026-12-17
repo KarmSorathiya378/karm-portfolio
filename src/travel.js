@@ -114,12 +114,13 @@ export function drawMemories(ctx, w, h, distance) {
 export function initTravel(reduced) {
   const dialog = document.querySelector('#travel')
   const duration = 12200
-  let paused, onCover, onEnd, last, progress, goal, previous, changed, warp
+  let paused, onCover, onEnd, last, progress, goal, previous, changed, warp, scrubbing
   function start(cover, done) {
     prepare()
     onCover = cover
     onEnd = done
     progress = goal = warp = 0
+    scrubbing = false
     previous = -1
     last = performance.now()
     changed = true
@@ -136,8 +137,14 @@ export function initTravel(reduced) {
     dialog.close()
     onEnd()
   }
-  function move(n) {
+  function move(n, fromGesture = false) {
     if (warp) return
+    scrubbing = fromGesture && !reduced.matches
+    if (scrubbing) {
+      // Keep flings from queuing more than a fraction of the next screen.
+      const ahead = goal - progress
+      n = n > 0 ? Math.min(n, Math.max(0, 0.075 - ahead)) : Math.max(n, Math.min(0, -0.075 - ahead))
+    }
     goal = clamp(goal + n)
     if (reduced.matches) progress = goal
     changed = true
@@ -169,7 +176,7 @@ export function initTravel(reduced) {
     (e) => {
       if (e.ctrlKey) return
       e.preventDefault()
-      move(Math.max(-0.04, Math.min(0.04, e.deltaY * 0.00019)))
+      move(Math.max(-0.04, Math.min(0.04, e.deltaY * 0.00019)), true)
     },
     { passive: false },
   )
@@ -179,7 +186,7 @@ export function initTravel(reduced) {
   }
   dialog.ontouchmove = (e) => {
     const dy = y - e.touches[0].clientY
-    move((dy / innerHeight) * 0.51)
+    move((dy / innerHeight) * 0.51, true)
     y = e.touches[0].clientY
   }
   function tick(ms) {
@@ -195,7 +202,7 @@ export function initTravel(reduced) {
     if (!paused) goal = clamp(goal + dt / duration)
     if (!changed && paused && Math.abs(goal - progress) < 0.0002) return false
     changed = false
-    progress += (goal - progress) * (1 - Math.exp(-dt / 120))
+    progress += (goal - progress) * (1 - Math.exp(-dt / (scrubbing ? 520 : 120)))
     if (goal === 1 && progress > 0.997) {
       if (reduced.matches) {
         finish()

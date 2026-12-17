@@ -14,6 +14,8 @@ const frames = chapters.map((section) => section.querySelector('.stage'))
 const links = [...document.querySelectorAll('nav a')]
 const markers = [...document.querySelectorAll('.steps a')]
 const explore = get('.explore')
+const scrollNote = get('#scroll-note')
+const exploreLabel = get('#explore-label')
 const viewer = get('#project')
 const typing = get('#typing')
 const startup = get('#startup')
@@ -92,7 +94,7 @@ const colors = [
   [255, 210, 146],
   [255, 104, 48],
 ]
-const labels = ['Scroll to explore', 'Pick a disc', 'About me', 'Get in touch', 'Back to top']
+const labels = ['', 'Pick a disc', 'About me', 'Get in touch', 'Back to top']
 let height = chapters[0].offsetHeight
 let active = -1
 let last = 0
@@ -130,7 +132,11 @@ function enter(index) {
   }
   explore.hash = chapters[(index + 1) % chapters.length].id
   explore.classList.toggle('top', index === chapters.length - 1)
-  get('#explore-label').textContent = labels[index]
+  scrollNote.hidden = index !== 0
+  exploreLabel.hidden = index === 0
+  exploreLabel.textContent = labels[index]
+  if (index === 0) explore.setAttribute('aria-label', 'Scroll slowly or open Design and code')
+  else explore.removeAttribute('aria-label')
   get('#chapter').textContent = ['Intro', 'Process', 'Work', 'About', 'Contact'][index]
   root.style.setProperty('--fg', index === 1 ? 'var(--paper)' : 'var(--ink)')
   root.style.setProperty('--accent', index === 4 ? 'var(--paper)' : 'var(--orange)')
