@@ -1,5 +1,5 @@
 import { NeuralNetwork } from '@nlpjs/neural'
-import { projects, profile } from './content.js'
+import { projects } from './content.js'
 
 // Short examples train the intent classifier entirely on the visitor's device.
 // The answer bank deliberately draws only from the public portfolio.
@@ -59,7 +59,7 @@ const recs = ['Projects', 'Skills', 'Contact']
 const albums = projects.map((p) => p.title)
 const topics = {
   intro: [
-    'Karm Sorathiya designs interfaces and builds the software behind them, from the first wireframe to the backend. He also makes virtual hardware labs.',
+    'Karm designs interfaces and builds the software behind them, from the first wireframe to the backend. He also makes virtual hardware labs.',
     recs,
   ],
   hello: ['Hey! I’m Pip. I live in Karm’s keyboard. Want a tour of his work, or a way to reach him?', recs],
@@ -84,9 +84,7 @@ const topics = {
     ['Orbit', 'Bloom', 'Hardware'],
   ],
   contact: [
-    'Write to ' +
-      profile.email +
-      '. For availability or quotes, send Karm a brief description of your idea and timing.',
+    'Use the Email Karm button to get in touch. If you have a project in mind, send a short note about your idea and timing.',
     ['Email Karm', 'LinkedIn', 'GitHub'],
   ],
   social: [

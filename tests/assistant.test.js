@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { statSync } from 'node:fs'
 import { createAssistant } from '../src/pip.js'
-import { projects, profile } from '../src/content.js'
+import { projects } from '../src/content.js'
 
 function clipExists(reply) {
   const url = new URL('../public/voice/' + reply.clip + '.mp3', import.meta.url)
@@ -34,7 +34,12 @@ test('Pip answers portfolio questions and declines missing facts', () => {
   }
   assert.equal(createAssistant().answer('How old is Karm?').clip, 'unknown')
   assert.equal(createAssistant().answer('What is the capital of France?').clip, 'unknown')
-  assert.ok(createAssistant().answer('email').text.includes(profile.email))
+  const intro = createAssistant().answer('Who is Karm Sorathiya?')
+  assert.match(intro.text, /\bKarm\b/)
+  assert.doesNotMatch(intro.text, /sorathiya/i)
+  const contact = createAssistant().answer('email')
+  assert.ok(contact.choices.includes('Email Karm'))
+  assert.doesNotMatch(contact.text, /sorathiya/i)
 })
 
 test('Every suggested project leads to the right disc with its own context and voice', () => {
