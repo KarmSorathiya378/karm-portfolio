@@ -2168,6 +2168,30 @@ body.reading {
   touch-action: none;
   overflow: hidden;
 }
+#travel-back {
+  position: absolute;
+  top: calc(var(--vertical) + env(safe-area-inset-top));
+  left: calc(var(--inset) + env(safe-area-inset-left));
+  display: inline-flex;
+  align-items: center;
+  gap: 0.52em;
+  min-height: 44px;
+  padding: 0.35em 0.84em;
+  border: 1px solid #fffaf160;
+  border-radius: 99px;
+  background: #1c103ea6;
+  color: #fffaf1;
+  font-size: 0.83rem;
+  font-weight: 610;
+  transition: background 0.24s;
+}
+#travel-back:hover,
+#travel-back:focus-visible {
+  background: #1c103e;
+}
+#travel-back svg {
+  rotate: 180deg;
+}
 /* Pip's console. The recessed display sits in a brushed metal keyboard. */
 #typing {
   --peach: #ff985e;

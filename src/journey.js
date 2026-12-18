@@ -1,4 +1,4 @@
-import { drawMemories } from './travel.js'
+import { coverPoint, drawMemories } from './travel.js'
 import { clamp, mix, smooth } from './pose.js'
 import { chime, whoosh } from './sound.js'
 
@@ -126,19 +126,19 @@ function circuit(ctx, x, y, s, t, a) {
   ctx.restore()
 }
 
-function throughScreen(ctx, w, h, p, distance, warp) {
+function throughScreen(ctx, w, h, p, distance, warp, fade) {
   const star = '#ffedc4'
-  if (warp >= 0.6) {
+  if (warp >= coverPoint) {
     ctx.save()
     ctx.fillStyle = star
-    ctx.globalAlpha = 1 - smooth((warp - 0.665) / 0.335)
+    ctx.globalAlpha = (1 - clamp((warp - coverPoint) / (1 - coverPoint))) ** 1.35 * (1 - fade)
     ctx.fillRect(0, 0, w, h)
     ctx.restore()
     return
   }
-  const rush = warp / 0.6
+  const rush = warp / coverPoint
   const delta = p - 0.485
-  const cover = 1 - smooth((Math.abs(delta) - 0.075) / 0.155)
+  const cover = distance == null ? 1 - smooth((Math.abs(delta) - 0.075) / 0.155) : 1 - fade
   if (cover <= 0) return
   ctx.save()
   ctx.globalAlpha = cover
@@ -199,7 +199,7 @@ function throughScreen(ctx, w, h, p, distance, warp) {
   ctx.restore()
   drawMemories(ctx, w, h, d)
   // The horizon light itself becomes the matte for the next scene.
-  const radius = unit * (0.018 + 0.13 * rush ** 2) + 4.2 * R * rush ** 6
+  const radius = unit * (0.018 + 0.13 * rush ** 2) + 3.05 * R * rush ** 6
   if (rush) glow(ctx, 0, 0, unit * (0.09 + rush * 0.64), '#ffbe7799')
   shine(ctx, 0, 0, radius, star)
   ctx.restore()
@@ -304,11 +304,17 @@ export function initJourney(reduced) {
     document.body.classList.add('pouring')
     whoosh('spill')
   }
-  function draw(ms, p, dirty, distance, warp = 0) {
+  function draw(ms, p, dirty, distance, warp = 0, fade = 0) {
     const time = reduced.matches ? 0 : ms / 1000
     const burst = distance != null || (p > 0.255 && p < 0.715 && !reduced.matches)
     if (burst && !portal) whoosh('enter')
     portal = burst
+    if (distance != null && warp < coverPoint && fade === 0) {
+      // The opaque tunnel covers the desk. Paint only the visible canvas.
+      covered = true
+      throughScreen(ctx, w, h, p, distance, warp, fade)
+      return
+    }
     if (!dirty && !cup && !covered && p === previous && (reduced.matches || ms - last < 42 || p === 4)) return
     last = ms
     previous = p
@@ -343,7 +349,7 @@ export function initJourney(reduced) {
     )
     if (covered) ctx.clearRect(0, 0, w, h)
     covered = burst || !!cup
-    if (burst) throughScreen(ctx, w, h, p, distance, warp)
+    if (burst) throughScreen(ctx, w, h, p, distance, warp, fade)
     if (cup) {
       const age = clamp((ms - cup.start) / 1740)
       cup.machine.tip(smooth(age / 0.235))

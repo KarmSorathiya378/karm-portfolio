@@ -8,7 +8,7 @@ A miniature desk tells a story about designing interfaces and building the softw
 
 - Press the orange button on the TV case to turn the screen off and on.
 - Click the desk keyboard or the handwritten KS next to Karm to meet Pip. Tap the keys or type a question on a physical keyboard, then press Enter. Pip reads the greeting and each answer aloud automatically. The dial mutes key sounds independently. Escape reverses the transition.
-- Scroll through the TV. Small screens and handwritten notes pass along the curves of the tunnel. Scroll, swipe or use the arrow keys to change your progress. The center star fills the screen as you reach the next chapter. Space pauses and resumes the flight. Escape skips it. Replay the flight from About.
+- Scroll through the TV. Small screens and handwritten notes pass along the curves of the tunnel. Scroll, swipe or use the arrow keys to fly in either direction. The center star fills the screen as you reach the next chapter. Space pauses and resumes the flight. Back or Escape returns to where you started. End takes you to the next scene. Replay the flight from About.
 - Inside the computer, select a wireframe, open the case to see the code, then return to the finished interface.
 - Tip the mug or choose Work. Swipe through the five discs, use the arrows or click the edge of a disc to insert it. When the screen says READY, press the orange power switch on the casing. Eject or Escape returns to the rack.
 - Drag any preview of Marshell, PC Builder Lab or 3DHV to send a ripple across it. Drag Orbit or Bloom to scrub time. Use the speed slider or pause button to study the motion.

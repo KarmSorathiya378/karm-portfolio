@@ -271,7 +271,9 @@
               <button aria-pressed="false">Bloom</button>
             </div>
             <div class="about-links">
-              <a href="/studio/" class="action">Enter my studio <svg class="ne"><use href="#arrow" /></svg></a>
+              <a href="/studio/" class="action"
+                >Enter my studio <svg class="ne"><use href="#arrow" /></svg
+              ></a>
               <button id="replay" class="text-link">
                 Replay the flight <svg><use href="#arrow" /></svg>
               </button>
@@ -440,10 +442,13 @@
         <div id="type-help">Press Enter to send<span> · </span> AI answers can be wrong.</div>
       </div>
     </dialog>
-    <dialog id="travel" aria-label="Fly through Karm’s work">
-      <div class="sr-only">
-        PC Builder Lab, 3DHV, Marshell, Orbit and Bloom. Use the arrow keys to travel, Space to pause and
-        Escape to leave.
+    <dialog id="travel" aria-label="Fly through Karm’s work" aria-describedby="travel-help" autofocus>
+      <button id="travel-back" type="button">
+        <svg aria-hidden="true"><use href="#arrow" /></svg> Back
+      </button>
+      <div class="sr-only" id="travel-help">
+        PC Builder Lab, 3DHV, Marshell, Orbit and Bloom. Scroll, swipe or use the arrow keys to fly either
+        way. Space pauses the flight, Escape goes back, and End takes you to the next scene.
       </div>
     </dialog>
     <footer>

@@ -209,18 +209,19 @@ function park() {
 }
 initKeyboard(park, reduced, (index) => player.choose(index))
 function visitTimeline(replay = false) {
+  const positions = { source: replay ? 3 : 0, tunnel: replay ? 3 : 0.485, next: replay ? 3 : 1 }
   park()
   armed = false
   if (!replay) {
-    position = 0.485
+    position = positions.tunnel
     window.scrollTo(0, height * position)
     compose(position)
   }
   travel.start(
-    () => {
-      // Swap cameras while the star covers the viewport.
-      position = replay ? 3 : 1
-      window.scrollTo({ top: chapters[position].offsetTop, behavior: 'instant' })
+    (scene) => {
+      // Swap cameras under the star or the returning tunnel.
+      position = positions[scene]
+      window.scrollTo({ top: chapters[position]?.offsetTop ?? height * position, behavior: 'instant' })
       compose(position)
       machine.update(reduced.matches ? 0 : performance.now() / 1000, 16, true)
     },
@@ -259,7 +260,7 @@ for (const link of document.querySelectorAll('a[href^="#"]')) {
   })
 }
 window.addEventListener('keydown', (event) => {
-  if (get('dialog[open]') || event.metaKey || event.ctrlKey || event.altKey) return
+  if (event.defaultPrevented || get('dialog[open]') || event.metaKey || event.ctrlKey || event.altKey) return
   if (player.busy()) {
     if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(event.key))
       event.preventDefault()
@@ -334,7 +335,13 @@ let wheelTotal = 0,
 window.addEventListener(
   'wheel',
   (event) => {
-    if (get('dialog[open]') || event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return
+    if (
+      event.defaultPrevented ||
+      get('dialog[open]') ||
+      event.ctrlKey ||
+      Math.abs(event.deltaX) > Math.abs(event.deltaY)
+    )
+      return
     if (journey.busy() || player.busy()) {
       event.preventDefault()
       return
@@ -370,8 +377,7 @@ function tick(ms) {
   last = ms
   if (travel.open()) {
     const redraw = travel.tick(ms)
-    if (redraw || dirty)
-      journey.draw(ms, travel.warp() >= 0.6 ? position : 0.485, true, travel.distance(), travel.warp())
+    if (redraw || dirty) journey.draw(ms, position, true, travel.distance(), travel.warp(), travel.fade())
     dirty = !travel.open()
     return
   }
@@ -413,7 +419,7 @@ function tick(ms) {
       !loading
     ) {
       visitTimeline()
-      journey.draw(ms, 0.485, true)
+      journey.draw(ms, position, true, travel.distance())
       return
     }
   }

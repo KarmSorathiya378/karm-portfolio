@@ -1,6 +1,6 @@
 import { projects } from './content.js'
 import { drawSketch } from './art.js'
-import { clamp, smooth } from './pose.js'
+import { clamp, mix, smooth } from './pose.js'
 import { chime, whoosh } from './sound.js'
 
 const order = [1, 2, 0, 3, 4]
@@ -115,109 +115,184 @@ export function drawMemories(ctx, w, h, distance) {
   }
 }
 
+// Share the point where the star fills the screen with the renderer.
+export const coverPoint = 0.54
+
 export function initTravel(reduced) {
   const dialog = document.querySelector('#travel')
-  const duration = 12200
-  let paused, onCover, onEnd, last, progress, goal, previous, changed, warp, scrubbing
-  function start(cover, done) {
-    prepare()
-    onCover = cover
+  const back = document.querySelector('#travel-back')
+  const flightDuration = 12200
+  const starDuration = 820
+  const end = flightDuration + starDuration
+  const returnDuration = 330
+  let showScene, onEnd, last, playhead, direction, speed, boost, revealed, returning, fade
+  let paused, previous, changed, gesture, lastInput, touchY, backAtCover
+
+  const warp = () => clamp((playhead - flightDuration) / starDuration)
+
+  function start(scene, done) {
+    showScene = scene
     onEnd = done
-    progress = goal = warp = 0
-    scrubbing = false
-    previous = -1
     last = performance.now()
-    changed = true
-    dialog.showModal()
+    playhead = boost = fade = gesture = 0
+    direction = speed = 1
+    revealed = returning = backAtCover = false
     paused = reduced.matches
+    changed = true
+    previous = -1
+    lastInput = -Infinity
+    touchY = undefined
+    prepare()
+    dialog.showModal()
   }
-  function arrive() {
-    onCover?.()
-    onCover = null
-  }
+
   function finish() {
-    if (!dialog.open) return
-    arrive()
     dialog.close()
     onEnd()
   }
-  function move(n, fromGesture = false) {
-    if (warp) return
-    scrubbing = fromGesture && !reduced.matches
-    if (scrubbing) {
-      // Keep flings from queuing more than a fraction of the next screen.
-      const ahead = goal - progress
-      n = n > 0 ? Math.min(n, Math.max(0, 0.075 - ahead)) : Math.max(n, Math.min(0, -0.075 - ahead))
+
+  function beginReturn() {
+    returning = true
+    showScene('source')
+    if (reduced.matches) {
+      fade = 1
+      finish()
     }
-    goal = clamp(goal + n)
-    if (reduced.matches) progress = goal
+  }
+
+  function goBack() {
+    if (returning) return
+    if (revealed && !reduced.matches) {
+      // Re-form the star to hide the camera swap if the reveal has begun.
+      backAtCover = true
+      direction = -1
+      paused = false
+      boost = 0.6
+      return
+    }
+    beginReturn()
+  }
+
+  function steer(sign, amount = 0) {
+    if (returning || backAtCover) return
+    direction = sign
     changed = true
-  }
-  dialog.oncancel = (e) => {
-    e.preventDefault()
-    finish()
-  }
-  dialog.onkeydown = (e) => {
-    if (e.key === ' ' && !warp && !reduced.matches) {
-      e.preventDefault()
-      if (!e.repeat) paused = !paused
+    if (reduced.matches) {
+      playhead = Math.max(0, Math.min(flightDuration, playhead + sign * flightDuration * (amount || 0.18)))
+      if (playhead === 0 && sign < 0) beginReturn()
+      else if (playhead === flightDuration) {
+        showScene('next')
+        finish()
+      }
       return
     }
-    if (['End', 'Enter'].includes(e.key)) {
-      e.preventDefault()
-      move(1)
-      return
-    }
-    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return
-    e.preventDefault()
-    if (!e.repeat) move(['ArrowRight', 'ArrowDown'].includes(e.key) ? 0.16 : -0.16)
+    paused = false
+    boost = Math.min(0.55, boost + amount)
   }
-  dialog.onclick = () => {
-    if (reduced.matches) move(0.2)
+
+  function gestureMove(delta) {
+    if (!delta) return
+    const now = performance.now()
+    if (now - lastInput > 180 || Math.sign(gesture) !== Math.sign(delta)) gesture = 0
+    gesture += delta
+    lastInput = now
+    // Ignore a little trackpad or touch jitter before changing direction.
+    if (Math.sign(delta) !== direction && Math.abs(gesture) < 26) return
+    steer(Math.sign(delta), Math.min(0.25, Math.abs(gesture) / 520))
+    gesture = 0
+  }
+
+  back.onclick = goBack
+  dialog.oncancel = (event) => {
+    event.preventDefault()
+    goBack()
+  }
+  dialog.onkeydown = (event) => {
+    const { key } = event
+    if (event.target === back && (key === 'Enter' || key === ' ')) return
+    if (key === ' ' && !reduced.matches) {
+      event.preventDefault()
+      if (!event.repeat && !returning && !backAtCover) paused = !paused
+    } else if (key === 'Home') {
+      event.preventDefault()
+      goBack()
+    } else if (key === 'End' || key === 'Enter') {
+      event.preventDefault()
+      if (returning || backAtCover) return
+      if (reduced.matches) steer(1, 1)
+      else {
+        direction = 1
+        speed = Math.max(1, speed)
+        paused = false
+        playhead = Math.max(playhead, flightDuration)
+      }
+    } else if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(key)) {
+      event.preventDefault()
+      if (!event.repeat) steer(key === 'ArrowRight' || key === 'ArrowDown' ? 1 : -1, 0.18)
+    }
+  }
+  dialog.onclick = (event) => {
+    if (reduced.matches && event.target === dialog) steer(1, 0.2)
   }
   dialog.addEventListener(
     'wheel',
-    (e) => {
-      if (e.ctrlKey) return
-      e.preventDefault()
-      move(Math.max(-0.04, Math.min(0.04, e.deltaY * 0.00019)), true)
+    (event) => {
+      if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return
+      event.preventDefault()
+      const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1
+      gestureMove(event.deltaY * scale)
     },
     { passive: false },
   )
-  let y
-  dialog.ontouchstart = (e) => {
-    y = e.touches[0].clientY
+  dialog.ontouchstart = (event) => {
+    touchY = event.touches.length === 1 ? event.touches[0].clientY : undefined
   }
-  dialog.ontouchmove = (e) => {
-    const dy = y - e.touches[0].clientY
-    move((dy / innerHeight) * 0.51, true)
-    y = e.touches[0].clientY
+  dialog.ontouchmove = (event) => {
+    if (touchY === undefined || event.touches.length !== 1) return
+    const y = event.touches[0].clientY
+    gestureMove(touchY - y)
+    touchY = y
   }
+
   function tick(ms) {
     const dt = Math.max(0, Math.min(120, ms - last))
     last = ms
     if (document.hidden) return false
-    if (warp) {
-      warp = clamp(warp + dt / 1370)
-      if (warp >= 0.6) arrive()
-      if (warp === 1) finish()
+    if (returning) {
+      fade = clamp(fade + dt / returnDuration)
+      if (fade === 1) finish()
       return true
     }
-    if (!paused) goal = clamp(goal + dt / duration)
-    if (!changed && paused && Math.abs(goal - progress) < 0.0002) return false
+    if (paused && !changed) return false
     changed = false
-    progress += (goal - progress) * (1 - Math.exp(-dt / (scrubbing ? 520 : 120)))
-    if (goal === 1 && progress > 0.997) {
-      if (reduced.matches) {
-        finish()
-        return false
+    if (!paused && !reduced.matches) {
+      const target = (direction < 0 ? -2.35 : 1) + direction * boost
+      speed = mix(speed, target, 1 - Math.exp(-dt / 155))
+      boost *= Math.exp(-dt / 460)
+      const before = playhead
+      // The camera keeps moving at the end. The star takes over on the same clock.
+      playhead = Math.max(0, Math.min(end, playhead + dt * speed))
+      if (before < flightDuration && playhead >= flightDuration && speed > 0) whoosh('enter')
+      const covered = warp() >= coverPoint
+      if (covered !== revealed) {
+        revealed = covered
+        if (!covered && backAtCover) beginReturn()
+        else showScene(covered ? 'next' : 'tunnel')
       }
-      whoosh('enter')
-      warp = 0.001
+      if (playhead === end && direction > 0) finish()
+      else if (playhead === 0 && direction < 0) beginReturn()
     }
-    const current = Math.min(4, Math.floor(progress * 5))
+    const current = Math.min(4, Math.floor((playhead / flightDuration) * 5))
     if (current !== previous) chime((previous = current))
     return true
   }
-  return { start, tick, warp: () => warp, open: () => dialog.open, distance: () => progress * 5.55 - 0.65 }
+
+  return {
+    start,
+    tick,
+    warp,
+    fade: () => fade,
+    open: () => dialog.open,
+    distance: () => (playhead / flightDuration) * 5.55 - 0.65,
+  }
 }
