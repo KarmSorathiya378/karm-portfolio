@@ -122,7 +122,7 @@ export function initTravel(reduced) {
   const dialog = document.querySelector('#travel')
   const back = document.querySelector('#travel-back')
   const flightDuration = 12200
-  const starDuration = 820
+  const starDuration = 1060
   const end = flightDuration + starDuration
   const returnDuration = 330
   let showScene, onEnd, last, playhead, direction, speed, boost, revealed, returning, fade
@@ -187,7 +187,7 @@ export function initTravel(reduced) {
       return
     }
     paused = false
-    boost = Math.min(0.55, boost + amount)
+    boost = Math.min(0.78, boost + amount)
   }
 
   function gestureMove(delta) {
@@ -198,7 +198,7 @@ export function initTravel(reduced) {
     lastInput = now
     // Ignore a little trackpad or touch jitter before changing direction.
     if (Math.sign(delta) !== direction && Math.abs(gesture) < 26) return
-    steer(Math.sign(delta), Math.min(0.25, Math.abs(gesture) / 520))
+    steer(Math.sign(delta), Math.min(0.32, Math.abs(gesture) / 460))
     gesture = 0
   }
 
@@ -268,7 +268,7 @@ export function initTravel(reduced) {
     if (!paused && !reduced.matches) {
       const target = (direction < 0 ? -2.35 : 1) + direction * boost
       speed = mix(speed, target, 1 - Math.exp(-dt / 155))
-      boost *= Math.exp(-dt / 460)
+      boost *= Math.exp(-dt / 535)
       const before = playhead
       // The camera keeps moving at the end. The star takes over on the same clock.
       playhead = Math.max(0, Math.min(end, playhead + dt * speed))

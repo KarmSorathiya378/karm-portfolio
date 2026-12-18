@@ -248,7 +248,10 @@ function navigate(index) {
     start: performance.now(),
     from: scrollY,
     top,
-    duration: Math.min(2860, (Math.min(index, active) === 0 ? 2820 : 1570) * Math.sqrt(distance)),
+    duration:
+      active === 0 && index === 1
+        ? 3180 * Math.sqrt(distance)
+        : Math.min(2860, (Math.min(index, active) === 0 ? 2820 : 1570) * Math.sqrt(distance)),
   }
 }
 for (const link of document.querySelectorAll('a[href^="#"]')) {
@@ -405,7 +408,7 @@ function tick(ms) {
   if (reduced.matches || position === undefined || Math.abs(position - raw) < 0.0005) position = raw
   else {
     const movement = (raw - position) * (1 - Math.exp(-dt / 104))
-    const limit = transition ? Infinity : dt / (position < 1 ? 1030 : 800)
+    const limit = transition ? Infinity : dt / (position < 1 ? 1210 : 800)
     position += Math.max(-limit, Math.min(limit, movement))
   }
   if (position < 0.04) armed = true
