@@ -1,8 +1,18 @@
 {
   "redirects": [
     {
+      "source": "/projects/:disc/",
+      "destination": "/?disc=:disc#work",
+      "permanent": true
+    },
+    {
       "source": "/projects/:disc",
       "destination": "/?disc=:disc#work",
+      "permanent": true
+    },
+    {
+      "source": "/projects/",
+      "destination": "/#work",
       "permanent": true
     },
     {
