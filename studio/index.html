@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#f5ebdc" />
+    <meta name="theme-color" content="#222b26" />
     <meta
       name="description"
       content="Explore Karm Sorathiya’s interactive 3D studio and the design ideas behind his work."
@@ -13,7 +13,7 @@
       property="og:description"
       content="An open-front 3D room about Karm’s design style, desk setup, and what he wants to build next."
     />
-    <meta property="og:image" content="https://karm-sorathiya.vercel.app/studio/preview.webp" />
+    <meta property="og:image" content="https://karm-sorathiya.vercel.app/studio/hardware-preview.webp" />
     <meta property="og:url" content="https://karm-sorathiya.vercel.app/studio/" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="canonical" href="https://karm-sorathiya.vercel.app/studio/" />
@@ -37,35 +37,37 @@
     <main class="studio-layout">
       <div class="studio-stage">
         <div class="studio-story">
-          <h1>Karm’s <br />studio<span>.</span></h1>
+          <h1>My <br />workbench<span>.</span></h1>
           <div class="station-note" id="station-note" aria-live="polite">
             <h2 id="spot-title" hidden></h2>
-            <p id="spot-copy">The desk where I try out my ideas. Start with the lamp, or pick an object.</p>
+            <p id="spot-copy">I’m Karm. This is where I try out ideas in type, color, and code.</p>
             <a id="station-work" href="/#work" hidden
               >See the projects <span class="drawn-arrow" aria-hidden="true"></span
             ></a>
           </div>
-          <button id="object-action" type="button" hidden>
-            <span id="object-action-label"></span
-            ><span aria-hidden="true" class="act-arrow drawn-arrow"></span>
-          </button>
+          <div class="object-actions">
+            <button id="object-action" type="button" hidden>
+              <span id="object-action-label"></span>
+              <span aria-hidden="true" class="act-arrow drawn-arrow"></span>
+            </button>
+            <button id="case-action" type="button" hidden>Open the glass panel</button>
+          </div>
           <span id="action-status" class="sr-only" role="status"></span>
         </div>
 
         <section id="room" class="room" aria-label="Karm’s interactive 3D studio">
           <img
             class="room-preview"
-            src="/studio/preview.webp"
+            src="/studio/hardware-preview.webp"
             width="1500"
             height="1300"
-            alt="An open-front studio with a walnut desk, a lavender wall, an orange lamp, a monitor, and a custom PC."
+            alt="An open-front studio with a walnut desk, a curved monitor, an orange lamp, and a steel and glass PC tower."
             fetchpriority="high"
           />
           <canvas id="room-canvas" aria-hidden="true"></canvas>
-          <div id="room-pins"></div>
           <p id="room-status" role="status">Setting up the room…</p>
           <div id="room-tools" class="room-tools" hidden>
-            <span id="room-gesture">Drag to look around</span>
+            <span id="room-gesture">Click an object · Drag to turn</span>
             <div class="room-controls" aria-label="Camera controls">
               <button id="zoom-out" type="button" aria-label="Zoom out">−</button>
               <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
@@ -86,7 +88,7 @@
       <dl class="static-stations">
         <dt id="display">Monitor</dt>
         <dd>
-          I’m a UI designer and full-stack developer. This screen runs a little study in type and motion.
+          I’m a UI designer and full-stack developer. Change the lettering and watch its weight, spacing, and width shift.
         </dd>
         <dt id="type">Color and type</dt>
         <dd>I like color that catches your eye and type that has its own personality.</dd>
@@ -97,8 +99,7 @@
         </dd>
         <dt id="tower">PC</dt>
         <dd>
-          I make interactive hardware labs where you can look inside a computer and learn how it fits
-          together.
+          I build interactive hardware labs. Open the glass panel to see the graphics card, motherboard, and liquid cooler.
         </dd>
         <dt id="next">Next project</dt>
         <dd>

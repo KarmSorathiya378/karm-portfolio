@@ -18,27 +18,30 @@ const reset = document.querySelector('#reset-room')
 const actionButton = document.querySelector('#object-action')
 const actionLabel = document.querySelector('#object-action-label')
 const actionStatus = document.querySelector('#action-status')
+const caseButton = document.querySelector('#case-action')
+const gesture = document.querySelector('#room-gesture')
 const stationWork = document.querySelector('#station-work')
 const lightingLabel = document.querySelector('#lighting-label')
 const links = [...document.querySelectorAll('[data-station]')]
-const pinsHolder = document.querySelector('#room-pins')
 
-const overview = { angle: 0.6, pitch: 0.48, zoom: 1, focus: [0, 1.44, 0] }
+const gesturePrompt = matchMedia('(pointer: coarse)').matches
+  ? 'Tap an object · Drag to turn'
+  : 'Click an object · Drag to turn'
+const overviewCopy = 'I’m Karm. This is where I try out ideas in type, color, and code.'
+const overview = { angle: 0.49, pitch: 0.4, zoom: 1, focus: [0, 1.42, -0.12] }
 const stations = {
   display: {
-    title: 'Design in motion',
-    anchor: [-0.6, 1.89, -1.46],
-    center: [-0.6, 1.81, -1.57],
-    bounds: [2.05, 1.17, 0.18],
-    focus: [-0.53, 1.54, -1.25],
-    angle: 0.26,
-    pitch: 0.25,
-    zoom: 2.42,
-    action: 'Run the motion study',
+    title: 'Type in motion',
+    center: [-0.6, 1.833, -1.60],
+    bounds: [2.44, 1.08, 0.31],
+    focus: [-0.58, 1.7, -1.43],
+    angle: 0.12,
+    pitch: 0.23,
+    zoom: 2.72,
+    action: 'Change the lettering',
   },
   type: {
     title: 'Color & type',
-    anchor: [-1.94, 2.48, -2.1],
     center: [-1.93, 2.38, -2.15],
     bounds: [0.75, 0.96, 0.15],
     focus: [-1.51, 2.22, -1.91],
@@ -49,7 +52,6 @@ const stations = {
   },
   sketchbook: {
     title: 'Try it another way',
-    anchor: [-1.76, 1.22, -0.84],
     center: [-1.76, 1.16, -0.86],
     bounds: [0.77, 0.12, 0.52],
     focus: [-1.68, 1.16, -0.95],
@@ -60,18 +62,16 @@ const stations = {
   },
   tower: {
     title: 'What’s inside',
-    anchor: [2.12, 1.7, -0.93],
-    center: [2.14, 1.58, -1.52],
-    bounds: [0.89, 1.22, 1.12],
-    focus: [2.05, 1.58, -1.2],
-    angle: 0.37,
-    pitch: 0.26,
-    zoom: 2.55,
+    center: [2.135, 1.66, -1.522],
+    bounds: [0.95, 1.42, 1.19],
+    focus: [2.13, 1.66, -1.53],
+    angle: 0.83,
+    pitch: 0.28,
+    zoom: 2.88,
     action: 'Power off the PC',
   },
   next: {
     title: 'My next project',
-    anchor: [2.17, 2.84, -2.11],
     center: [2.16, 2.73, -2.16],
     bounds: [0.89, 0.9, 0.15],
     focus: [2, 2.61, -1.98],
@@ -82,7 +82,6 @@ const stations = {
   },
   lamp: {
     title: 'Day into night',
-    anchor: [0.93, 1.98, -1.34],
     center: [0.95, 1.63, -1.49],
     bounds: [0.36, 0.91, 0.4],
     focus: [0.71, 1.52, -1.34],
@@ -98,7 +97,9 @@ let viewer
 
 function updateAction() {
   actionButton.hidden = !viewer || !active
+  caseButton.hidden = !viewer || active !== 'tower'
   if (viewer && active) actionLabel.textContent = viewer.actionText(active)
+  if (!caseButton.hidden) caseButton.textContent = viewer.actionText('tower-glass')
 }
 
 function select(id, writeHash = true) {
@@ -113,9 +114,8 @@ function select(id, writeHash = true) {
   noteTitle.textContent = active ? stations[active].title : ''
   noteCopy.textContent = active
     ? document.getElementById(active).nextElementSibling.textContent.trim()
-    : 'The desk where I try out my ideas. Start with the lamp, or pick an object.'
+    : overviewCopy
   stationWork.hidden = active !== 'tower'
-  if (active) document.body.classList.add('touched')
   updateAction()
   if (!reduced.matches && previous !== active) {
     for (const animation of note.getAnimations()) animation.cancel()
@@ -135,11 +135,13 @@ function select(id, writeHash = true) {
   viewer?.focus(active)
 }
 function useObject(id) {
-  if (active === id) viewer?.act(id)
-  else {
-    select(id)
-    if (id === 'lamp') viewer?.act(id)
+  if (id === 'tower-power' || id === 'tower-glass') {
+    viewer?.act(id)
+    return
   }
+  const wasActive = id === active
+  if (!wasActive) select(id)
+  if (id !== 'tower' || wasActive) viewer?.act(id)
 }
 for (const link of links) {
   link.addEventListener('click', (event) => {
@@ -149,6 +151,7 @@ for (const link of links) {
   })
 }
 actionButton.onclick = () => viewer?.act(active)
+caseButton.onclick = () => viewer?.act('tower-glass')
 window.addEventListener('hashchange', () => select(location.hash.slice(1), false))
 document.body.classList.add('hydrated')
 if (location.hash) select(location.hash.slice(1), false)
@@ -186,7 +189,7 @@ async function openRoom() {
     pmrem.dispose()
   }
 
-  const ambient = new THREE.HemisphereLight(0xf4ecff, 0x574058, 2.14)
+  const ambient = new THREE.HemisphereLight(0xf2f6ed, 0x604536, 2.14)
   scene.add(ambient)
   const key = new THREE.DirectionalLight(0xffebd1, 3.07)
   key.position.set(1.8, 8.1, 6.1)
@@ -198,7 +201,7 @@ async function openRoom() {
   key.shadow.normalBias = 0.026
   key.shadow.bias = -0.00014
   scene.add(key, key.target)
-  const rim = new THREE.DirectionalLight(0xd6c8ff, 1.42)
+  const rim = new THREE.DirectionalLight(0xcbdcf2, 1.42)
   rim.position.set(2.1, 4.6, -3.5)
   scene.add(rim)
   const lamp = new THREE.PointLight(0xffae63, 3.8, 3.5, 2)
@@ -208,9 +211,9 @@ async function openRoom() {
   shadowCanvas.width = shadowCanvas.height = 128
   const ink = shadowCanvas.getContext('2d')
   const fade = ink.createRadialGradient(64, 64, 0, 64, 64, 64)
-  fade.addColorStop(0.32, '#120a21bb')
-  fade.addColorStop(0.74, '#120a214f')
-  fade.addColorStop(1, '#120a2100')
+  fade.addColorStop(0.32, '#090f0cbb')
+  fade.addColorStop(0.74, '#090f0c4f')
+  fade.addColorStop(1, '#090f0c00')
   ink.fillStyle = fade
   ink.fillRect(0, 0, 128, 128)
   const shadow = new THREE.CanvasTexture(shadowCanvas)
@@ -225,7 +228,7 @@ async function openRoom() {
 
   let model
   try {
-    model = (await new GLTFLoader().loadAsync('/studio/room.glb')).scene
+    model = (await new GLTFLoader().loadAsync('/studio/room-hardware.glb')).scene
   } catch (error) {
     renderer.dispose()
     envMap?.dispose()
@@ -253,26 +256,15 @@ async function openRoom() {
   const windowDay = windowMaterial?.emissive.clone()
   const windowNight = new THREE.Color(0x283562)
 
-  const pins = links.map((link) => {
-    const id = link.dataset.station
-    const button = document.createElement('button')
-    const label = document.createElement('span')
-    button.type = 'button'
-    button.className = 'room-pin'
-    button.dataset.id = id
-    label.textContent = id === 'lamp' ? 'Try the lamp' : link.textContent
-    button.setAttribute('aria-label', link.textContent)
-    button.append(label)
-    button.addEventListener('click', () => useObject(id))
-    pinsHolder.append(button)
-    const { anchor, center, bounds } = stations[id]
-    return {
-      id,
-      button,
-      point: new THREE.Vector3(...anchor),
-      hit: new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(...center), new THREE.Vector3(...bounds)),
-    }
-  })
+  const regions = [
+    ...Object.entries(stations),
+    ['display', { center: [-0.58, 1.19, -1.13], bounds: [1.16, 0.16, 0.48] }],
+    ['display', { center: [0.43, 1.18, -1.11], bounds: [0.27, 0.13, 0.39] }],
+  ].map(([id, { center, bounds }]) => ({
+    id,
+    hit: new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(...center), new THREE.Vector3(...bounds)),
+  }))
+  const stationNames = new Map(links.map((link) => [link.dataset.station, link.textContent]))
 
   const desired = {
     angle: overview.angle,
@@ -283,7 +275,6 @@ async function openRoom() {
   }
   const current = { ...desired, focus: desired.focus.clone() }
   const raycaster = new THREE.Raycaster()
-  const projected = new THREE.Vector3()
   const rayPoint = new THREE.Vector3()
   const pointer = new THREE.Vector2()
   let width = 0,
@@ -297,7 +288,8 @@ async function openRoom() {
   let drag,
     rail,
     hover = ''
-  let powered = true
+  let powered = true,
+    caseOpen = false
 
   function queue() {
     if (!request && onScreen && !lost && !document.hidden) request = requestAnimationFrame(draw)
@@ -318,7 +310,7 @@ async function openRoom() {
         Math.abs(desired.night - current.night) +
         desired.focus.distanceTo(current.focus) >
         0.001
-    if (!dirty && !moving && (!runningObject || now - last < (software ? 66 : 35))) {
+    if (!dirty && !moving && (!runningObject || now - last < (software ? 49 : 15))) {
       if (runningObject) queue()
       return
     }
@@ -371,16 +363,6 @@ async function openRoom() {
     if (windowMaterial) windowMaterial.emissive.lerpColors(windowDay, windowNight, current.night)
     runningObject = objects.animate(now, dt, active)
     renderer.render(scene, camera)
-    for (const pin of pins) {
-      projected.copy(pin.point).project(camera)
-      pin.button.hidden =
-        (active && active !== pin.id && current.zoom > 1.55) ||
-        Math.abs(projected.x) > 0.945 ||
-        Math.abs(projected.y) > 0.885
-      pin.button.style.left = ((projected.x + 1) * width) / 2 + 'px'
-      pin.button.style.top = ((1 - projected.y) * height) / 2 + 'px'
-      pin.button.classList.toggle('highlight', hover === pin.id)
-    }
     dirty = false
     if (moving || runningObject) queue()
   }
@@ -407,12 +389,22 @@ async function openRoom() {
     raycaster.setFromCamera(pointer, camera)
     let nearest = Infinity,
       selected = ''
-    for (const pin of pins) {
-      if (!raycaster.ray.intersectBox(pin.hit, rayPoint)) continue
+    if (active === 'tower') {
+      for (const { id, mesh } of objects.controls) {
+        const [hit] = raycaster.intersectObject(mesh, true)
+        if (hit && hit.distance < nearest) {
+          nearest = hit.distance
+          selected = id
+        }
+      }
+      if (selected) return selected
+    }
+    for (const { id, hit } of regions) {
+      if (!raycaster.ray.intersectBox(hit, rayPoint)) continue
       const distance = rayPoint.distanceToSquared(raycaster.ray.origin)
       if (distance < nearest) {
         nearest = distance
-        selected = pin.id
+        selected = id
       }
     }
     return selected
@@ -421,7 +413,12 @@ async function openRoom() {
     if (hover === id) return
     hover = id
     canvas.classList.toggle('available', !!id)
-    refresh()
+    gesture.classList.toggle('over-object', !!id)
+    gesture.textContent = id
+      ? id === 'tower' && active !== id
+        ? 'PC · Look inside'
+        : [stationNames.get(id), api.actionText(id)].filter(Boolean).join(' · ')
+      : gesturePrompt
   }
   function bounds() {
     zoomOut.disabled = desired.zoom <= 0.86
@@ -438,8 +435,7 @@ async function openRoom() {
   function light() {
     desired.night = 1 - desired.night
     document.body.classList.toggle('night', !!desired.night)
-    document.body.classList.add('touched')
-    document.querySelector('meta[name="theme-color"]').content = desired.night ? '#181626' : '#f5ebdc'
+    document.querySelector('meta[name="theme-color"]').content = desired.night ? '#171c23' : '#222b26'
     lightingLabel.textContent = desired.night ? 'Day mode' : 'Night mode'
     lightsButton.setAttribute('aria-pressed', String(!!desired.night))
     return desired.night ? 'The desk lamp is on' : 'Daylight in the studio'
@@ -480,7 +476,10 @@ async function openRoom() {
   canvas.addEventListener('pointerup', (event) => {
     if (drag?.id !== event.pointerId || drag.moved) return
     const id = pick(event.clientX, event.clientY)
-    if (id) useObject(id)
+    if (id) {
+      useObject(id)
+      highlight('')
+    }
   })
   canvas.addEventListener('lostpointercapture', () => {
     drag = null
@@ -506,7 +505,6 @@ async function openRoom() {
     lost = true
     cancelAnimationFrame(request)
     request = 0
-    pinsHolder.replaceChildren()
     room.classList.remove('live')
     status.textContent = 'Still view'
     status.hidden = false
@@ -540,7 +538,8 @@ async function openRoom() {
     },
     actionText(id) {
       if (id === 'lamp') return desired.night ? 'Bring back daylight' : 'Switch to night'
-      if (id === 'tower') return powered ? 'Power off the PC' : 'Start the PC'
+      if (id === 'tower' || id === 'tower-power') return powered ? 'Power off the PC' : 'Start the PC'
+      if (id === 'tower-glass') return caseOpen ? 'Close the glass panel' : 'Open the glass panel'
       return stations[id].action
     },
     act(id) {
@@ -549,14 +548,18 @@ async function openRoom() {
       let message
       if (id === 'lamp') message = light()
       if (id === 'display') {
-        if (!powered) powered = objects.power()
+        if (!powered) powered = objects.power(now)
         message = objects.runStudy(now)
       }
-      if (id === 'type') message = objects.switchPalette() + ' palette'
+      if (id === 'type') message = objects.switchPalette(now) + ' palette'
       if (id === 'sketchbook') message = objects.flipPage(now)
-      if (id === 'tower') {
-        powered = objects.power()
+      if (id === 'tower' || id === 'tower-power') {
+        powered = objects.power(now)
         message = powered ? 'The PC is on' : 'The PC is off'
+      }
+      if (id === 'tower-glass') {
+        caseOpen = objects.toggleCase()
+        message = caseOpen ? 'The glass panel is open' : 'The glass panel is closed'
       }
       if (id === 'next') message = objects.sendSignal(now)
       actionStatus.textContent = message
@@ -568,6 +571,7 @@ async function openRoom() {
   // Render once before uncovering the canvas.
   draw(performance.now())
   room.classList.add('live')
+  gesture.textContent = gesturePrompt
   status.hidden = true
   lightsButton.hidden = toolBar.hidden = false
   return api
