@@ -7,9 +7,9 @@ const prints = {
 }
 
 const palettes = [
-  { name: 'Cobalt and vermilion', inks: ['#2736c1', '#ea512f'], table: '#dedfcf', heading: '#2736a3' },
-  { name: 'Pine and marigold', inks: ['#1f553f', '#e78c15'], table: '#dfd8bf', heading: '#1f553f' },
-  { name: 'Mulberry and turquoise', inks: ['#702757', '#00a69a'], table: '#ddd6d9', heading: '#702757' },
+  { name: 'Cobalt and vermilion', inks: ['#2736c1', '#ea512f'], table: '#dedfcf' },
+  { name: 'Pine and marigold', inks: ['#1f553f', '#e78c15'], table: '#dfd8bf' },
+  { name: 'Mulberry and turquoise', inks: ['#702757', '#00a69a'], table: '#ddd6d9' },
 ]
 
 const canvas = document.querySelector('#print')
@@ -80,7 +80,6 @@ function mount(renderer) {
       '--ink-a': palette.inks[0],
       '--ink-b': palette.inks[1],
       '--table': palette.table,
-      '--ink-heading': palette.heading,
     })) document.documentElement.style.setProperty(name, value)
     inkButton.setAttribute('aria-label', 'Change inks. Current inks are ' + palette.name)
     if (animate) renderer.retain()

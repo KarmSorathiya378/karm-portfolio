@@ -2,7 +2,7 @@ import { initKeyboard } from './keyboard.js'
 import { initTravel } from './travel.js'
 import { initPlayer } from './player.js'
 import { initJourney } from './journey.js'
-import { profile } from './content.js'
+import { profile, projects as discCatalog } from './content.js'
 import { initProjects } from './projects.js'
 import { initAudio, chime } from './sound.js'
 import { initMachine } from './machine.js'
@@ -24,7 +24,9 @@ const travel = initTravel(reduced)
 const journey = initJourney(reduced)
 const machine = initMachine(reduced, navigate, tipCup, (index) => player.choose(index))
 const projects = initProjects(reduced)
-const player = initPlayer(machine, projects, reduced, arriveAtWork)
+const discSlug = new URLSearchParams(location.search).get('disc')
+const initialDisc = discCatalog.findIndex(({ slug }) => slug === discSlug)
+const player = initPlayer(machine, projects, reduced, arriveAtWork, Math.max(0, initialDisc))
 
 // Wait for the first rendered pose and fonts, with a bounded fallback for slow networks.
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -436,6 +438,8 @@ function tick(ms) {
   dirty = false
 }
 // A bookmarked chapter starts at its own camera pose, bypassing the intro.
-const initial = chapters.find((section) => '#' + section.id === location.hash)
+const initial =
+  chapters.find((section) => '#' + section.id === location.hash) ??
+  (initialDisc >= 0 ? get('#work') : null)
 if (initial) window.scrollTo({ top: initial.offsetTop, behavior: 'instant' })
 tick(performance.now())

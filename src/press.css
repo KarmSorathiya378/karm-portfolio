@@ -14,7 +14,12 @@
   --ink-a: #2736c1;
   --ink-b: #ea512f;
   --table: #dedfcf;
-  --ink-heading: #2736a3;
+  --control-paper: #fff9ed;
+  --control-border: #b5a792;
+  --control-shadow: #d0c2ad;
+  --control-hover: #ede3d3;
+  --control-dark: #342b23;
+  --control-warm: #8e402b;
   --gutter: clamp(1.1rem, 4vw, 5rem);
   font: 500 16px/1.45 'DM Sans', system-ui, sans-serif;
   background: var(--page);
@@ -26,9 +31,10 @@
 body { margin: 0; }
 a, button { color: inherit; font: inherit; }
 a { text-decoration: none; }
-button { cursor: pointer; }
+a, button, input { -webkit-tap-highlight-color: transparent; }
+button { cursor: pointer; touch-action: manipulation; }
 button:focus-visible, a:focus-visible, input:focus-visible {
-  outline: 2px solid var(--ink-heading);
+  outline: 2px solid var(--control-warm);
   outline-offset: 4px;
 }
 .sr-only {
@@ -60,7 +66,7 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 .portfolio-link { justify-self: start; }
 .header-work { justify-self: end; }
 .press-header span, .print-note a span {
-  color: var(--ink-heading);
+  color: var(--control-warm);
   transition: transform 0.24s;
 }
 .portfolio-link:hover span { transform: translateX(-3px); }
@@ -124,14 +130,13 @@ h1 {
 }
 h1 em {
   display: block;
-  color: var(--ink-heading);
+  color: var(--control-warm);
   font-family: Georgia, serif;
   font-weight: 400;
   font-size: 0.89em;
   line-height: 1;
   letter-spacing: -0.095em;
   margin-left: -0.045em;
-  transition: color 0.4s;
 }
 .intro-copy {
   font-size: clamp(1rem, 1.5vw, 1.26rem);
@@ -145,26 +150,42 @@ h1 em {
   max-width: 30rem;
 }
 .print-picker {
-  border-block: 1px solid var(--rule);
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.42rem;
 }
-.print-picker button {
-  color: var(--muted);
-  border: 0;
-  border-bottom: 2px solid transparent;
-  padding: 0.65rem 0.25rem;
-  min-height: 45px;
-  background: transparent;
-  text-align: left;
-  font-size: 0.9rem;
-  font-weight: 690;
-  transition: border-color 0.23s, color 0.23s;
+.print-picker button, .ink-button, .save-button, .print-note a {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  border: 1px solid var(--control-border);
+  border-radius: 0.25rem;
+  background: var(--control-paper);
+  color: var(--control-dark);
+  box-shadow: 0 2px 0 var(--control-shadow);
+  padding: 0.55em 0.85em;
+  font-weight: 730;
+  transition: background-color 0.18s, box-shadow 0.18s, transform 0.18s;
 }
-.print-picker button + button { padding-left: 0.85rem; }
-.print-picker button[aria-pressed='true'],
-.print-picker button:hover { color: var(--ink-heading); }
-.print-picker button[aria-pressed='true'] { border-bottom-color: var(--ink-heading); }
+.print-picker button { font-size: 0.88rem; }
+.print-picker button[aria-pressed='true'] {
+  background: var(--control-dark);
+  color: var(--control-paper);
+  border-color: var(--control-dark);
+  box-shadow: inset 0 2px 2px #13100d3d;
+  transform: translateY(2px);
+}
+@media (hover: hover) {
+  .print-picker button[aria-pressed='false']:hover, .ink-button:hover, .print-note a:hover {
+    background: var(--control-hover);
+  }
+}
+.print-picker button:active, .ink-button:active, .save-button:active, .print-note a:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 1px 2px #38271d37;
+}
 .print-note h2 {
   margin: 1.15rem 0 0;
   font-size: clamp(1.42rem, 2.2vw, 2.02rem);
@@ -178,14 +199,8 @@ h1 em {
   font-size: 0.96rem;
 }
 .print-note a {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.41em;
-  min-height: 40px;
-  font-weight: 720;
-  font-size: 0.85rem;
-  text-decoration: underline;
-  text-underline-offset: 0.24em;
+  margin-top: 0.38rem;
+  font-size: 0.83rem;
 }
 
 .print-station { grid-area: press; min-width: 0; }
@@ -256,12 +271,13 @@ h1 em {
 .press-controls {
   display: flex;
   align-items: center;
-  gap: clamp(0.55rem, 1.3vw, 1.25rem);
-  min-height: 64px;
-  padding: 0.65rem 0;
-  border-bottom: 1px solid var(--rule);
+  gap: clamp(0.5rem, 1.2vw, 1rem);
+  padding: 0.65rem 0.75rem 0.8rem;
+  border: 1px solid var(--rule);
+  border-top: 0;
+  background: #ede7db;
 }
-.alignment-control { margin-right: auto; width: min(12.5rem, 43%); }
+.alignment-control { flex: 1; min-width: 0; }
 .alignment-control label {
   display: block;
   color: var(--muted);
@@ -276,8 +292,8 @@ h1 em {
 #registration {
   appearance: none;
   width: 100%;
-  height: 23px;
-  color: var(--ink-heading);
+  height: 25px;
+  color: var(--control-dark);
   min-width: 0;
   margin: 0;
   background: transparent;
@@ -285,15 +301,17 @@ h1 em {
 }
 #registration::-webkit-slider-runnable-track {
   height: 3px;
-  background: #65605578;
+  background: #7f72617a;
+  border-radius: 2px;
 }
 #registration::-moz-range-track {
   height: 3px;
-  background: #65605578;
+  background: #7f72617a;
+  border-radius: 2px;
 }
 #registration::-webkit-slider-thumb {
   appearance: none;
-  width: 9px;
+  width: 10px;
   height: 15px;
   margin-top: -6px;
   background: currentColor;
@@ -303,12 +321,12 @@ h1 em {
   border: 1px solid var(--page);
   border-radius: 0;
   background: currentColor;
-  width: 9px;
+  width: 10px;
   height: 15px;
 }
 #registration-value {
   display: block;
-  width: 4ch;
+  width: 3.5ch;
   flex: none;
   text-align: right;
   font: 600 0.72rem/1 'Courier New', monospace;
@@ -316,19 +334,10 @@ h1 em {
   font-variant-numeric: tabular-nums;
 }
 .ink-button, .save-button {
-  min-height: 43px;
-  padding: 0.25rem 0.16rem;
-  border: 0;
-  background: transparent;
+  flex: none;
   font-size: 0.83rem;
-  font-weight: 720;
   white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.48rem;
 }
-.ink-button:hover { color: var(--ink-heading); }
 .ink-swatches {
   display: inline-flex;
   align-items: center;
@@ -347,12 +356,14 @@ h1 em {
   mix-blend-mode: multiply;
 }
 .save-button {
-  background: var(--text);
-  color: var(--page);
-  padding-inline: 0.75rem;
-  transition: background-color 0.23s;
+  border-color: var(--control-warm);
+  background: var(--control-warm);
+  color: var(--control-paper);
+  box-shadow: 0 2px 0 #602b1d;
 }
-.save-button:hover { background-color: var(--ink-heading); }
+@media (hover: hover) {
+  .save-button:hover { background: #773321; }
+}
 
 @media (min-width: 900px) and (max-height: 740px) {
   .print-bed { padding-top: 2.7rem; }
@@ -384,9 +395,9 @@ h1 em {
   .press-layout { margin-top: 1.35rem; gap: 1.15rem; }
   .section-label, .bed-instructions { font-size: 0.71rem; }
   .bed-instructions { inset: 0.72rem 0.75rem auto; }
-  .press-controls { min-height: 56px; }
-  .ink-button, .save-button { font-size: 0.75rem; }
-  .save-button { padding-inline: 0.52rem; }
+  .press-controls { gap: 0.38rem; padding-inline: 0.45rem; }
+  .ink-button, .save-button { font-size: 0.75rem; padding-inline: 0.48rem; }
+  .alignment-control label { white-space: nowrap; }
   .ink-swatches i { width: 11px; height: 11px; }
 }
 @media (prefers-reduced-motion: reduce) {

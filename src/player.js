@@ -145,7 +145,7 @@ export function printDisc(canvas, index) {
   circle(47, '#000')
 }
 
-export function initPlayer(machine, viewer, reduced, arrive) {
+export function initPlayer(machine, viewer, reduced, arrive, initialDisc = 0) {
   const discs = document.querySelector('#discs')
   const skip = document.querySelector('#skip')
   const status = document.querySelector('#player-status')
@@ -156,8 +156,8 @@ export function initPlayer(machine, viewer, reduced, arrive) {
   const background = [...document.querySelectorAll('header,main,footer,#machine')]
   let session
   let current = 0
+  const insert = document.querySelector('#insert-disc')
   const title = document.querySelector('#record-title')
-  const info = document.querySelector('#record-info')
   function select(index, preview = true) {
     current = (index + projects.length) % projects.length
     Array.from(discs.children).forEach((button, i) => {
@@ -170,12 +170,12 @@ export function initPlayer(machine, viewer, reduced, arrive) {
       button.setAttribute('aria-current', delta === 0)
     })
     title.textContent = projects[current].title
-    info.textContent = '0' + (current + 1) + ' / 05  ·  ' + projects[current].type
+    insert.setAttribute('aria-label', 'Insert selected disc for ' + projects[current].title)
     machine.preview(preview ? current : -1)
   }
   document.querySelector('#prev-disc').onclick = () => select(current - 1)
   document.querySelector('#next-disc').onclick = () => select(current + 1)
-  document.querySelector('#insert-disc').onclick = () => choose(current)
+  insert.onclick = () => choose(current)
   let downX,
     swiped = false
   discs.onpointerdown = (e) => {
@@ -308,7 +308,7 @@ export function initPlayer(machine, viewer, reduced, arrive) {
     discs.append(button)
     document.fonts.ready.then(() => printDisc(canvas, i))
   })
-  select(0, false)
+  select(initialDisc, false)
   skip.onclick = () => {
     if (session) session.fast = true
   }

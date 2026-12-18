@@ -1382,11 +1382,11 @@ body:has(#project[open]) :is(header, footer, #work .copy) {
 #work-title {
   font-size: min(7.7vw, 14svh, 147px);
 }
-.project-index {
-  display: block;
-  width: fit-content;
-  margin: 0.5em auto 0;
-  font-size: 0.8rem;
+.static-projects {
+  padding-inline-start: 1.2em;
+  line-height: 1.7;
+}
+.static-projects a {
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
@@ -1963,24 +1963,40 @@ body.reading {
   display: grid;
   gap: 0.27em;
   justify-items: center;
+  max-width: 67%;
+  min-height: 44px;
 }
 #record-title {
   font-size: clamp(19px, 5.77cqw, 46px);
   line-height: 1.15;
   letter-spacing: -0.06em;
 }
-#record-info {
-  font: 630 clamp(11px, 2.55cqw, 18px) / 1.55 monospace;
-  text-transform: uppercase;
-  letter-spacing: 0.045em;
+.insert-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.18em 0.69em;
+  border-radius: 0.4em;
+  background: var(--ink);
+  color: var(--paper);
+  font: 650 clamp(11px, 2.55cqw, 18px) / 1.5 'DM Sans', sans-serif;
+  transition: translate 0.22s var(--ease);
+}
+.insert-label svg {
+  inline-size: 0.85em;
+  block-size: 0.85em;
 }
 .record-bar button:not(#insert-disc):hover {
   background: var(--ink);
   color: var(--paper);
 }
-#insert-disc:hover strong {
-  text-decoration: underline;
-  text-underline-offset: 0.13em;
+#insert-disc:active .insert-label {
+  translate: 0 2px;
+}
+@media (hover: hover) {
+  #insert-disc:hover .insert-label {
+    translate: 0 -2px;
+  }
 }
 #project .notes h2 {
   overflow-wrap: anywhere;
@@ -2011,8 +2027,8 @@ body.reading {
   #record-title {
     font-size: clamp(17px, 5.5cqw, 32px);
   }
-  #record-info {
-    font-size: clamp(10px, 2.7cqw, 16px);
+  .insert-label {
+    font-size: clamp(11px, 2.7cqw, 16px);
   }
   #project.lab #detail-title {
     font-size: 8vw;
@@ -2043,7 +2059,7 @@ body.reading {
   #record-title {
     font-size: 4.8svh;
   }
-  #record-info {
+  .insert-label {
     font-size: 2.85svh;
   }
 }
