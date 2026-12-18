@@ -2,124 +2,98 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#222b26" />
-    <meta
-      name="description"
-      content="Explore Karm Sorathiya’s interactive 3D studio and the design ideas behind his work."
-    />
-    <meta property="og:title" content="Inside my studio | Karm Sorathiya" />
-    <meta
-      property="og:description"
-      content="An open-front 3D room about Karm’s design style, desk setup, and what he wants to build next."
-    />
-    <meta property="og:image" content="https://karm-sorathiya.vercel.app/studio/hardware-preview.webp" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f4f1e8" />
+    <meta name="description" content="Make a two-color print with Karm Sorathiya. Explore his approach to typography, the software he builds, and an idea for how people could meet online." />
+    <meta property="og:title" content="Print studio | Karm Sorathiya" />
+    <meta property="og:description" content="Slide one layer of ink over the other to make your own print in Karm’s interactive studio." />
+    <meta property="og:image" content="https://karm-sorathiya.vercel.app/studio/print-preview.webp" />
     <meta property="og:url" content="https://karm-sorathiya.vercel.app/studio/" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="canonical" href="https://karm-sorathiya.vercel.app/studio/" />
     <link rel="icon" type="image/svg+xml" href="/ks.svg" />
-    <link rel="stylesheet" href="/src/studio.css" />
-    <title>Inside my studio | Karm Sorathiya</title>
+    <link rel="stylesheet" href="/src/press.css" />
+    <title>Print studio | Karm Sorathiya</title>
   </head>
   <body>
-    <header class="studio-header">
-      <a class="return" href="/#about"
-        ><span class="drawn-arrow" aria-hidden="true"></span> Back to portfolio</a
-      >
-      <a href="/" class="studio-brand" aria-label="Karm Sorathiya’s portfolio">
-        <img src="/ks.svg" width="43" height="34" alt="" /> Karm Sorathiya
+    <header class="press-header">
+      <a class="portfolio-link" href="/#about"><span aria-hidden="true">←</span> Portfolio</a>
+      <a class="identity" href="/" aria-label="Karm Sorathiya’s portfolio">
+        <img src="/ks.svg" width="33" height="26" alt="" /> Karm Sorathiya
       </a>
-      <button id="lighting" class="studio-switch" type="button" aria-pressed="false" hidden>
-        <span class="switch-track" aria-hidden="true"></span><span id="lighting-label">Night mode</span>
-      </button>
+      <a class="header-work" href="/projects/">Projects <span class="arrow-up" aria-hidden="true"></span></a>
     </header>
 
-    <main class="studio-layout">
-      <div class="studio-stage">
-        <div class="studio-story">
-          <h1>My <br />workbench<span>.</span></h1>
-          <div class="station-note" id="station-note" aria-live="polite">
-            <h2 id="spot-title" hidden></h2>
-            <p id="spot-copy">I’m Karm. This is where I try out ideas in type, color, and code.</p>
-            <a id="station-work" href="/#work" hidden
-              >See the projects <span class="drawn-arrow" aria-hidden="true"></span
-            ></a>
+    <main class="press-layout">
+      <section class="studio-intro" aria-labelledby="press-title">
+        <p class="section-label">Karm’s print studio</p>
+        <h1 id="press-title">Ideas in <em>two inks.</em></h1>
+        <p class="intro-copy">I’m drawn to bold type, colors that catch your eye, and ideas I can try for myself. Pick a print and make it yours.</p>
+      </section>
+
+      <section class="print-station" aria-labelledby="print-title">
+        <h2 id="print-title" class="sr-only">Interactive print</h2>
+        <div class="print-bed" id="print-bed">
+          <div class="bed-instructions" aria-hidden="true">
+            <span id="current-print">Make it odd</span>
+            <span id="drag-hint" hidden><span>←</span> Drag the ink <span>→</span></span>
           </div>
-          <div class="object-actions">
-            <button id="object-action" type="button" hidden>
-              <span id="object-action-label"></span>
-              <span aria-hidden="true" class="act-arrow drawn-arrow"></span>
-            </button>
-            <button id="case-action" type="button" hidden>Open the glass panel</button>
+          <div class="paper-holder">
+            <img
+              id="print-preview"
+              src="/studio/print-preview.webp"
+              width="720"
+              height="920"
+              alt="A two-ink poster reading Make it odd, with bold blue lettering and a vermilion rosette."
+              fetchpriority="high"
+            />
+            <canvas id="print" width="720" height="920" aria-hidden="true" hidden></canvas>
           </div>
-          <span id="action-status" class="sr-only" role="status"></span>
         </div>
 
-        <section id="room" class="room" aria-label="Karm’s interactive 3D studio">
-          <img
-            class="room-preview"
-            src="/studio/hardware-preview.webp"
-            width="1500"
-            height="1300"
-            alt="An open-front studio with a walnut desk, a curved monitor, an orange lamp, and a steel and glass PC tower."
-            fetchpriority="high"
-          />
-          <canvas id="room-canvas" aria-hidden="true"></canvas>
-          <p id="room-status" role="status">Setting up the room…</p>
-          <div id="room-tools" class="room-tools" hidden>
-            <span id="room-gesture">Click an object · Drag to turn</span>
-            <div class="room-controls" aria-label="Camera controls">
-              <button id="zoom-out" type="button" aria-label="Zoom out">−</button>
-              <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
-              <button id="reset-room" type="button">Room view</button>
+        <div class="press-controls" id="press-controls" hidden>
+          <div class="alignment-control">
+            <label for="registration">Align ink</label>
+            <div class="slider-row">
+              <input id="registration" type="range" min="-120" max="120" value="0" aria-describedby="alignment-help" />
+              <output for="registration" id="registration-value" aria-hidden="true">0</output>
             </div>
+            <span id="alignment-help" class="sr-only">Slide to move the top ink layer across the paper.</span>
           </div>
-        </section>
-      </div>
+          <button class="ink-button" id="ink-button" type="button">
+            <span class="ink-swatches" aria-hidden="true"><i></i><i></i></span>
+            <span>Change inks</span>
+          </button>
+          <button class="save-button" id="save-print" type="button">Save print <span aria-hidden="true">↓</span></button>
+        </div>
+        <p id="print-status" class="sr-only" role="status"></p>
+      </section>
 
-      <nav class="station-links" aria-label="Explore the room">
-        <a href="#display" data-station="display">Monitor</a>
-        <a href="#type" data-station="type">Color &amp; type</a>
-        <a href="#sketchbook" data-station="sketchbook">Sketchbook</a>
-        <a href="#tower" data-station="tower">PC</a>
-        <a href="#next" data-station="next">Next project</a>
-        <a href="#lamp" data-station="lamp">Lamp</a>
-      </nav>
-      <dl class="static-stations">
-        <dt id="display">Monitor</dt>
-        <dd>
-          I’m a UI designer and full-stack developer. Change the lettering and watch its weight, spacing, and width shift.
-        </dd>
-        <dt id="type">Color and type</dt>
-        <dd>I like color that catches your eye and type that has its own personality.</dd>
-        <dt id="sketchbook">Sketchbook</dt>
-        <dd>
-          I make things so I can test unusual ideas. The second page shows one simple way I try a different
-          version of an interface.
-        </dd>
-        <dt id="tower">PC</dt>
-        <dd>
-          I build interactive hardware labs. Open the glass panel to see the graphics card, motherboard, and liquid cooler.
-        </dd>
-        <dt id="next">Next project</dt>
-        <dd>
-          I’m thinking about an alternative to LinkedIn where people can meet, reach out, and share what they
-          know.
-        </dd>
-        <dt id="lamp">Lamp</dt>
-        <dd>Switch the room between daylight and an evening lit by the desk lamp.</dd>
-      </dl>
+      <section class="studio-notes" aria-label="The ideas behind the prints">
+        <nav class="print-picker" id="print-picker" aria-label="Choose a print" hidden>
+          <button type="button" data-print="type" aria-pressed="true">Type</button>
+          <button type="button" data-print="systems" aria-pressed="false">Systems</button>
+          <button type="button" data-print="people" aria-pressed="false">People</button>
+        </nav>
+
+        <article class="print-note" id="note-type">
+          <h2>Make it odd.</h2>
+          <p>I start with the feeling I want a screen to give you. Sometimes one big letter and a strange color pairing are enough to change it.</p>
+          <a href="/projects/orbit/">Play with Orbit <span class="arrow-up" aria-hidden="true"></span></a>
+        </article>
+        <article class="print-note" id="note-systems" hidden>
+          <h2>Look inside.</h2>
+          <p>I like turning technical ideas into things you can play with. In my hardware labs, you can look inside a PC and try putting one together.</p>
+          <a href="/studio/workbench/#tower">Open the 3D workbench <span class="arrow-up" aria-hidden="true"></span></a>
+        </article>
+        <article class="print-note" id="note-people" hidden>
+          <h2>Find your people.</h2>
+          <p>I’m exploring an alternative to LinkedIn built around meeting people, asking questions, and sharing what you know.</p>
+          <a href="mailto:karmsorathiya532@gmail.com">Talk to me about it <span class="arrow-up" aria-hidden="true"></span></a>
+        </article>
+        <noscript><p><a href="/studio/workbench/">Explore the 3D workbench</a></p></noscript>
+      </section>
     </main>
-    <noscript
-      ><style>
-        #room-status {
-          display: none;
-        }
-        .studio-story #spot-copy {
-          display: none;
-        }
-      </style></noscript
-    >
-    <script type="module" src="/src/studio.js"></script>
+    <script type="module" src="/src/press.js"></script>
   </body>
 </html>

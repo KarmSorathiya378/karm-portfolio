@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#222b26" />
+    <meta
+      name="description"
+      content="Explore Karm Sorathiya’s interactive 3D studio and the design ideas behind his work."
+    />
+    <meta property="og:title" content="3D workbench | Karm Sorathiya" />
+    <meta
+      property="og:description"
+      content="An open-front 3D room about Karm’s design style, desk setup, and what he wants to build next."
+    />
+    <meta property="og:image" content="https://karm-sorathiya.vercel.app/studio/hardware-preview.webp" />
+    <meta property="og:url" content="https://karm-sorathiya.vercel.app/studio/workbench/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href="https://karm-sorathiya.vercel.app/studio/workbench/" />
+    <link rel="icon" type="image/svg+xml" href="/ks.svg" />
+    <link rel="stylesheet" href="/src/studio.css" />
+    <title>3D workbench | Karm Sorathiya</title>
+  </head>
+  <body>
+    <header class="studio-header">
+      <a class="return" href="/studio/"
+        ><span class="drawn-arrow" aria-hidden="true"></span> Back to print studio</a
+      >
+      <a href="/" class="studio-brand" aria-label="Karm Sorathiya’s portfolio">
+        <img src="/ks.svg" width="43" height="34" alt="" /> Karm Sorathiya
+      </a>
+      <button id="lighting" class="studio-switch" type="button" aria-pressed="false" hidden>
+        <span class="switch-track" aria-hidden="true"></span><span id="lighting-label">Night mode</span>
+      </button>
+    </header>
+
+    <main class="studio-layout">
+      <div class="studio-stage">
+        <div class="studio-story">
+          <h1>My <br />workbench<span>.</span></h1>
+          <div class="station-note" id="station-note" aria-live="polite">
+            <h2 id="spot-title" hidden></h2>
+            <p id="spot-copy">I’m Karm. This is where I try out ideas in type, color, and code.</p>
+            <a id="station-work" href="/#work" hidden
+              >See the projects <span class="drawn-arrow" aria-hidden="true"></span
+            ></a>
+          </div>
+          <div class="object-actions">
+            <button id="object-action" type="button" hidden>
+              <span id="object-action-label"></span>
+              <span aria-hidden="true" class="act-arrow drawn-arrow"></span>
+            </button>
+            <button id="case-action" type="button" hidden>Open the glass panel</button>
+          </div>
+          <span id="action-status" class="sr-only" role="status"></span>
+        </div>
+
+        <section id="room" class="room" aria-label="Karm’s interactive 3D studio">
+          <img
+            class="room-preview"
+            src="/studio/hardware-preview.webp"
+            width="1500"
+            height="1300"
+            alt="An open-front studio with a walnut desk, a curved monitor, an orange lamp, and a steel and glass PC tower."
+            fetchpriority="high"
+          />
+          <canvas id="room-canvas" aria-hidden="true"></canvas>
+          <p id="room-status" role="status">Setting up the room…</p>
+          <div id="room-tools" class="room-tools" hidden>
+            <span id="room-gesture">Click an object · Drag to turn</span>
+            <div class="room-controls" aria-label="Camera controls">
+              <button id="zoom-out" type="button" aria-label="Zoom out">−</button>
+              <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
+              <button id="reset-room" type="button">Room view</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <nav class="station-links" aria-label="Explore the room">
+        <a href="#display" data-station="display">Monitor</a>
+        <a href="#type" data-station="type">Color &amp; type</a>
+        <a href="#sketchbook" data-station="sketchbook">Sketchbook</a>
+        <a href="#tower" data-station="tower">PC</a>
+        <a href="#next" data-station="next">Next project</a>
+        <a href="#lamp" data-station="lamp">Lamp</a>
+      </nav>
+      <dl class="static-stations">
+        <dt id="display">Monitor</dt>
+        <dd>
+          I’m a UI designer and full-stack developer. Change the lettering and watch its weight, spacing, and width shift.
+        </dd>
+        <dt id="type">Color and type</dt>
+        <dd>I like color that catches your eye and type that has its own personality.</dd>
+        <dt id="sketchbook">Sketchbook</dt>
+        <dd>
+          I make things so I can test unusual ideas. The second page shows one simple way I try a different
+          version of an interface.
+        </dd>
+        <dt id="tower">PC</dt>
+        <dd>
+          I build interactive hardware labs. Open the glass panel to see the graphics card, motherboard, and liquid cooler.
+        </dd>
+        <dt id="next">Next project</dt>
+        <dd>
+          I’m thinking about an alternative to LinkedIn where people can meet, reach out, and share what they
+          know.
+        </dd>
+        <dt id="lamp">Lamp</dt>
+        <dd>Switch the room between daylight and an evening lit by the desk lamp.</dd>
+      </dl>
+    </main>
+    <noscript
+      ><style>
+        #room-status {
+          display: none;
+        }
+        .studio-story #spot-copy {
+          display: none;
+        }
+      </style></noscript
+    >
+    <script type="module" src="/src/studio.js"></script>
+  </body>
+</html>
