@@ -8,13 +8,13 @@ A miniature desk tells a story about designing interfaces and building the softw
 
 - Press the orange button on the TV case to turn the screen off and on.
 - Click the desk keyboard or the handwritten KS next to Karm to meet Pip. Tap the keys or type a question on a physical keyboard, then press Enter. Pip reads the greeting and each answer aloud automatically. The dial mutes key sounds independently. Escape reverses the transition.
-- Scroll into the TV to play Signal Run. Steer the receiver left and right to collect three signals. Scroll, swipe or use the up and down arrows to move forward or back. Space pauses and Escape returns to the portfolio. Continue or End takes you to the next section. Play again from About.
+- Scroll into the TV to open its 3D cutaway. Scroll, swipe or use the up and down arrows to lift or lower the layers. Drag sideways to turn the assembly. Back or Escape returns to where you started. Continue or End moves on. Replay the cutaway from About.
 - Inside the computer, select a wireframe, open the case to see the code, then return to the finished interface.
 - Tip the mug or choose Work. Swipe through the five discs, use the arrows or click the edge of a disc to insert it. When the screen says READY, press the orange power switch on the casing. Eject or Escape returns to the rack.
 - Drag any preview of Marshell, PC Builder Lab or 3DHV to send a ripple across it. Drag Orbit or Bloom to scrub time. Use the speed slider or pause button to study the motion.
 - Click the flower for About, the screen to change sketches, or drag the desk sideways to turn it. In Contact, click the signature to replay the pen strokes.
 
-The chapter markers, arrow keys, Page Up and Page Down also navigate the site. Reduced motion skips camera moves, the coffee spill and automatic arcade movement. Browsers without WebGL use pre-rendered poses and a Canvas ripple.
+The chapter markers, arrow keys, Page Up and Page Down also navigate the site. Reduced motion skips camera moves, the coffee spill and the automatic cutaway entry. Browsers without WebGL use pre-rendered poses and a Canvas ripple.
 
 ## Run locally
 
@@ -34,7 +34,7 @@ Run `npm run build` for the static site in `dist/`. Run `npm run preview` to ser
 - `src/content.js` contains the contact email, GitHub profile, and playable discs. Use the Marshell entry as a template for a product with screenshots. Customize disc artwork in `src/player.js`.
 - `src/main.js` handles chapter navigation and colors. `src/pose.js` defines the camera path. `src/machine.js` maps gestures to the model.
 - `src/computer.js` and `src/desk.js` build the 3D scene. Update the pre-rendered poses in `public/bot/` after changing the model or camera.
-- `src/journey.js` draws the sky, circuitry and coffee spill. `src/arcade.js` draws the 3D circuit course. `src/screen-entry.js` fits it to the TV glass. `src/travel.js` manages movement and scoring.
+- `src/journey.js` draws the sky, circuitry and coffee spill. `src/mechanism-model.js` builds the cutaway. `src/screen-entry.js` fits it to the TV glass. `src/travel.js` handles scroll, drag and keyboard input.
 - `src/lead.js` bends the headphone cable and seats the plug in `public/audio/socket.webp`. The nine Blender renders in `public/audio/plug.webp` are stacked vertically from the connected angle to the loose angle. The two nearest views blend as the plug turns.
 - `src/keyboard.js` handles the virtual keyboard and Pip’s spectrum display. `src/sound.js` synthesizes the key strikes, score and effects. `src/monitor.js` draws the text, process and disc-loading screens.
 - `src/projects.js` manages the viewer, `src/fabric.js` bends the textured mesh and `src/art.js` draws the sketches and Canvas fallback.

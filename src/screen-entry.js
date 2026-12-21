@@ -1,5 +1,5 @@
-import { previewArcade } from './arcade.js'
-import { clamp, mix, arcadeEntry, smileProgress, smooth } from './pose.js'
+import { prepareMechanism, previewMechanism } from './mechanism.js'
+import { clamp, mix, screenEntry, smileProgress, smooth } from './pose.js'
 import { showSmile } from './monitor.js'
 
 function polygon(points) {
@@ -10,6 +10,7 @@ function polygon(points) {
 }
 
 export function drawScreenEntry(ctx, w, h, p, { outline, still }) {
+  if (p >= 0.079) prepareMechanism()
   const tuning = smileProgress(p)
   const reveal = smooth((p - 0.17) / 0.17)
   const align = smooth((p - 0.276) / 0.184)
@@ -35,7 +36,7 @@ export function drawScreenEntry(ctx, w, h, p, { outline, still }) {
     ctx.restore()
   }
   if (reveal > 0) {
-    // The smile opens into a curved scan line. The game stays inside the rim.
+    // The smile opens into a curved scan line. The cutaway stays inside the rim.
     const edge = top + height * mix(0.61, -0.09, reveal)
     const bend = height * 0.09 * (1 - reveal)
     const seam = new Path2D()
@@ -49,8 +50,8 @@ export function drawScreenEntry(ctx, w, h, p, { outline, still }) {
     ctx.clip(matte)
     ctx.translate(mix(left, 0, align), mix(top, 0, align))
     ctx.scale(mix(width / w, 1, align), mix(height / h, 1, align))
-    const feed = clamp((p - 0.17) / (arcadeEntry - 0.17))
-    previewArcade(ctx, w, h, feed, smooth(reveal * 3.4))
+    const feed = clamp((p - 0.17) / (screenEntry - 0.17))
+    previewMechanism(ctx, w, h, feed, smooth(reveal * 3.4))
     ctx.restore()
     ctx.globalAlpha = Math.sin(Math.PI * reveal) * 0.9
     ctx.shadowColor = '#ff9b55'

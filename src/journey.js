@@ -1,4 +1,4 @@
-import { coverPoint, drawArcade } from './arcade.js'
+import { coverPoint, drawMechanism } from './mechanism.js'
 import { drawScreenEntry } from './screen-entry.js'
 import { clamp, mix, smooth } from './pose.js'
 import { chime, whoosh } from './sound.js'
@@ -205,7 +205,7 @@ export function initJourney(reduced) {
   window.addEventListener('resize', resize)
   let cup,
     last = 0,
-    arcadeVisible = false,
+    mechanismVisible = false,
     previous = -1,
     covered = false
   function spill(button, machine, jump) {
@@ -226,16 +226,16 @@ export function initJourney(reduced) {
     document.body.classList.add('pouring')
     whoosh('spill')
   }
-  function draw(ms, p, dirty, game, gateProgress = 0, fade = 0, glass = null) {
+  function draw(ms, p, dirty, mechanism, gateProgress = 0, fade = 0, glass = null) {
     const time = reduced.matches ? 0 : ms / 1000
-    const burst = game != null
+    const burst = mechanism != null
     const entering = glass && p >= 0.17
-    if ((entering || burst) && !arcadeVisible) whoosh('enter')
-    arcadeVisible = entering || burst
+    if ((entering || burst) && !mechanismVisible) whoosh('enter')
+    mechanismVisible = entering || burst
     if (burst && gateProgress < coverPoint && fade === 0) {
-      // The arcade view covers the desk. Paint only the visible canvas.
+      // The cutaway covers the desk. Paint only the visible canvas.
       covered = true
-      drawArcade(ctx, w, h, game, gateProgress, 1)
+      drawMechanism(ctx, w, h, mechanism, gateProgress, 1)
       return
     }
     if (!dirty && !cup && !covered && p === previous && (reduced.matches || ms - last < 42 || p === 4)) return
@@ -272,7 +272,7 @@ export function initJourney(reduced) {
     )
     if (covered) ctx.clearRect(0, 0, w, h)
     covered = burst || !!glass || !!cup
-    if (burst) drawArcade(ctx, w, h, game, gateProgress, 1 - fade)
+    if (burst) drawMechanism(ctx, w, h, mechanism, gateProgress, 1 - fade)
     else if (glass) drawScreenEntry(ctx, w, h, p, glass)
     if (cup) {
       const age = clamp((ms - cup.start) / 1740)

@@ -6,7 +6,7 @@ import { profile, projects as discCatalog } from './content.js'
 import { initProjects } from './projects.js'
 import { initAudio, chime } from './sound.js'
 import { initMachine } from './machine.js'
-import { arcadeEntry, smooth } from './pose.js'
+import { screenEntry, smooth } from './pose.js'
 
 const get = (selector) => document.querySelector(selector)
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
@@ -164,10 +164,10 @@ function compose(progress) {
   const blend = smooth((progress - left - 0.18) / 0.64)
   const reversing = destination === 0 && document.body.classList.contains('approaching-screen')
   const entering =
-    !reduced.matches && progress > 0.05 && progress <= arcadeEntry &&
+    !reduced.matches && progress > 0.05 && progress <= screenEntry &&
     (destination === 1 || (active === 0 && (destination === null || reversing)))
   const color = entering
-    ? colors[0].map((start, i) => Math.round(start + (screenLight[i] - start) * smooth(progress / arcadeEntry)))
+    ? colors[0].map((start, i) => Math.round(start + (screenLight[i] - start) * smooth(progress / screenEntry)))
     : colors[left].map((start, i) => Math.round(start + (colors[left + 1][i] - start) * blend))
   root.style.setProperty('--bg', 'rgb(' + color.join(',') + ')')
   const dusk = entering ? smooth((progress - 0.07) / 0.28) : smooth((progress - 0.12) / 0.38)
@@ -190,7 +190,7 @@ function compose(progress) {
 function measure() {
   const previousHeight = height
   height = chapters[0].offsetHeight
-  if (travel.open() && position === arcadeEntry) window.scrollTo(0, height * position)
+  if (travel.open() && position === screenEntry) window.scrollTo(0, height * position)
   else if (active >= 0 && previousHeight !== height) {
     transition = null
     window.scrollTo(0, chapters[destination ?? active].offsetTop)
@@ -216,12 +216,12 @@ function park() {
   dirty = true
 }
 initKeyboard(park, reduced, (index) => player.choose(index))
-function visitArcade(replay = false) {
-  const positions = { source: replay ? 3 : 0, arcade: replay ? 3 : arcadeEntry, next: replay ? 3 : 1 }
+function visitMechanism(replay = false) {
+  const positions = { source: replay ? 3 : 0, mechanism: replay ? 3 : screenEntry, next: replay ? 3 : 1 }
   park()
   armed = false
   if (!replay) {
-    position = positions.arcade
+    position = positions.mechanism
     window.scrollTo(0, height * position)
     compose(position)
   }
@@ -239,7 +239,7 @@ function visitArcade(replay = false) {
     },
   )
 }
-get('#replay').onclick = () => visitArcade(true)
+get('#replay').onclick = () => visitMechanism(true)
 function navigate(index) {
   if (!chapters[index] || journey.busy() || player.busy()) return
   clearTimeout(settleTimer)
@@ -420,7 +420,7 @@ function tick(ms) {
     position += Math.max(-limit, Math.min(limit, movement))
   }
   if (position < 0.04) armed = true
-  if (armed && position >= arcadeEntry) {
+  if (armed && position >= screenEntry) {
     armed = false
     if (
       !reduced.matches &&
@@ -429,7 +429,7 @@ function tick(ms) {
       !journey.busy() &&
       !loading
     ) {
-      visitArcade()
+      visitMechanism()
       journey.draw(ms, position, true, travel.frame())
       return
     }

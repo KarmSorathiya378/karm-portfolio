@@ -1,82 +1,31 @@
-import { coverPoint, courseLength, signals } from './arcade.js'
+import { coverPoint, mechanismRevision, prepareMechanism } from './mechanism.js'
 import { clamp, mix, smooth } from './pose.js'
-import { chime, whoosh } from './sound.js'
+import { whoosh } from './sound.js'
+
+const openingEnd = 0.84
+const veilAt = openingEnd + (1 - openingEnd) * coverPoint
+const returnDuration = 420
 
 export function initTravel(reduced) {
   const dialog = document.querySelector('#travel')
   const back = document.querySelector('#travel-back')
   const next = document.querySelector('#travel-next')
-  const left = document.querySelector('#travel-left')
-  const right = document.querySelector('#travel-right')
-  const pause = document.querySelector('#travel-pause')
-  const score = document.querySelector('#signal-score')
-  const prompt = document.querySelector('#signal-prompt')
-  const lights = [...document.querySelectorAll('#signal-lights i')]
-  const collected = new Set()
-  const runDuration = 12400
-  const gateDuration = 1120
-  const end = runDuration + gateDuration
-  const returnDuration = 420
-  let showScene, onEnd, last, playhead, direction, speed, boost, revealed, returning, fade
-  let targetLane, lane, pickup, paused, changed, gesture, lastInput, touch, backAtCover
+  let showScene, onEnd, progress, target, inspect, angle, last, revision, fade, drag
+  let covered, returning, backAtCover, leaving
 
-  const gateProgress = () => clamp((playhead - runDuration) / gateDuration)
-  const distance = () => clamp(playhead / runDuration) * courseLength
-  const frame = () => ({
-    distance: distance(),
-    lane,
-    collected,
-    lean: reduced.matches ? 0 : targetLane - lane,
-    pickup: !reduced.matches && playhead >= pickup ? clamp(1 - (playhead - pickup) / 520) : 0,
-    time: reduced.matches ? 0 : playhead / 1000,
-  })
-
-  function status() {
-    const upcoming = signals.findIndex(({ z }, i) => z >= distance() - 0.1 && !collected.has(i))
-    const message = upcoming >= 0
-      ? 'Next signal · ' + ['Left', 'Center', 'Right'][signals[upcoming].lane]
-      : collected.size === signals.length ? 'All signals collected' : 'Gate ahead'
-    if (message !== prompt.textContent) prompt.textContent = message
-    left.disabled = targetLane === 0
-    right.disabled = targetLane === 2
-  }
-
-  function collect(from, to) {
-    if (to <= from) return
-    for (const [i, signal] of signals.entries()) {
-      if (from > signal.z || to < signal.z || Math.abs(signal.lane - lane) > 0.43 || collected.has(i)) continue
-      collected.add(i)
-      pickup = playhead
-      score.textContent = collected.size + ' / ' + signals.length
-      lights[collected.size - 1].classList.add('charged')
-      chime(i + 1)
-    }
-  }
-
-  function transportLabel() {
-    pause.textContent = reduced.matches ? 'Step' : paused ? 'Resume' : 'Pause'
-    pause.setAttribute('aria-label', reduced.matches ? 'Move forward' : paused ? 'Resume' : 'Pause')
-  }
+  const gateProgress = () => clamp((progress - openingEnd) / (1 - openingEnd))
+  const frame = () => ({ progress: clamp(progress / openingEnd), inspect })
 
   function start(scene, done) {
     showScene = scene
     onEnd = done
     last = performance.now()
-    playhead = boost = fade = gesture = 0
-    direction = speed = 1
-    targetLane = lane = 1
-    pickup = -Infinity
-    revealed = returning = backAtCover = false
-    paused = reduced.matches
-    changed = true
-    lastInput = -Infinity
-    touch = undefined
-    collected.clear()
-    score.textContent = '0 / ' + signals.length
-    lights.forEach(light => light.classList.remove('charged'))
-    transportLabel()
-    status()
-    dialog.style.setProperty('--game-hud', reduced.matches ? 1 : 0)
+    revision = -1
+    progress = target = inspect = angle = fade = 0
+    covered = returning = backAtCover = leaving = false
+    drag = undefined
+    prepareMechanism()
+    dialog.style.setProperty('--cutaway-controls', 1)
     dialog.showModal()
   }
 
@@ -96,84 +45,32 @@ export function initTravel(reduced) {
 
   function goBack() {
     if (returning) return
-    if (revealed && !reduced.matches) {
+    if (covered && !reduced.matches) {
       backAtCover = true
-      direction = -1
-      paused = false
-      boost = 0.6
+      target = veilAt - 0.043
       return
     }
     beginReturn()
   }
 
-  function setLane(value) {
+  function move(amount) {
+    if (returning || backAtCover) return
+    target = clamp(target + amount)
+    leaving = target === 0 && amount < 0
+  }
+
+  function turn(amount) {
     if (returning || backAtCover || gateProgress() > 0) return
-    targetLane = Math.round(clamp(value / 2) * 2)
-    if (reduced.matches) lane = targetLane
-    status()
-    changed = true
+    angle = Math.max(-1.05, Math.min(1.05, angle + amount))
   }
 
-  function steer(sign, amount = 0) {
+  function continueToSection() {
     if (returning || backAtCover) return
-    direction = sign
-    changed = true
-    if (reduced.matches) {
-      const from = distance()
-      playhead = Math.max(0, Math.min(runDuration, playhead + sign * runDuration * (amount || 0.17)))
-      collect(from, distance())
-      status()
-      if (playhead === 0 && sign < 0) beginReturn()
-      else if (playhead === runDuration) {
-        showScene('next')
-        finish()
-      }
-      return
-    }
-    paused = false
-    transportLabel()
-    boost = Math.min(1.12, boost + amount)
-  }
-
-  function gestureMove(delta) {
-    if (!delta) return
-    const now = performance.now()
-    if (now - lastInput > 180 || Math.sign(gesture) !== Math.sign(delta)) gesture = 0
-    gesture += delta
-    lastInput = now
-    if (Math.sign(delta) !== direction && Math.abs(gesture) < 24) return
-    steer(Math.sign(delta), Math.min(0.34, Math.abs(gesture) / 420))
-    gesture = 0
-  }
-
-  function skip() {
-    if (returning || backAtCover) return
-    if (reduced.matches) {
-      showScene('next')
-      finish()
-      return
-    }
-    direction = 1
-    speed = Math.max(1, speed)
-    paused = false
-    playhead = Math.max(playhead, runDuration)
-    transportLabel()
-  }
-
-  function togglePause() {
-    if (returning || backAtCover) return
-    if (reduced.matches) steer(1, 0.17)
-    else {
-      paused = !paused
-      transportLabel()
-    }
+    move(1)
   }
 
   back.onclick = goBack
-  left.onclick = () => setLane(targetLane - 1)
-  right.onclick = () => setLane(targetLane + 1)
-  pause.onclick = togglePause
-  next.onclick = skip
+  next.onclick = continueToSection
   dialog.oncancel = (event) => {
     event.preventDefault()
     goBack()
@@ -181,92 +78,78 @@ export function initTravel(reduced) {
   dialog.onkeydown = (event) => {
     const { key } = event
     if (event.target.closest('button') && (key === 'Enter' || key === ' ')) return
-    if (key === ' ') {
-      event.preventDefault()
-      if (!event.repeat) togglePause()
-    } else if (key === 'Home') {
+    if (key === 'Home') {
       event.preventDefault()
       goBack()
     } else if (key === 'End' || key === 'Enter') {
       event.preventDefault()
-      skip()
+      continueToSection()
+    } else if (key === 'ArrowUp' || key === 'ArrowDown' || key === ' ') {
+      event.preventDefault()
+      move(key === 'ArrowUp' ? -0.145 : 0.145)
     } else if (key === 'ArrowLeft' || key === 'ArrowRight') {
       event.preventDefault()
-      if (!event.repeat) setLane(targetLane + (key === 'ArrowRight' ? 1 : -1))
-    } else if (key === 'ArrowUp' || key === 'ArrowDown') {
-      event.preventDefault()
-      if (!event.repeat) steer(key === 'ArrowDown' ? 1 : -1, 0.18)
+      turn(key === 'ArrowLeft' ? -0.24 : 0.24)
     }
   }
-  dialog.onclick = (event) => {
-    if (event.target === dialog) setLane(Math.min(2, Math.floor(event.clientX / innerWidth * 3)))
+  dialog.addEventListener('wheel', (event) => {
+    if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return
+    event.preventDefault()
+    const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1
+    move(Math.max(-0.3, Math.min(0.3, event.deltaY * scale / 920)))
+  }, { passive: false })
+
+  dialog.onpointerdown = (event) => {
+    if (!event.isPrimary || event.button !== 0 || event.target !== dialog) return
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, axis: '' }
+    dialog.setPointerCapture(event.pointerId)
   }
-  dialog.addEventListener(
-    'wheel',
-    (event) => {
-      if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return
-      event.preventDefault()
-      const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1
-      gestureMove(event.deltaY * scale)
-    },
-    { passive: false },
-  )
-  dialog.ontouchstart = (event) => {
-    const finger = event.touches[0]
-    touch = event.touches.length === 1 && event.target === dialog
-      ? { x: finger.clientX, y: finger.clientY, lastY: finger.clientY, axis: '' }
-      : undefined
-  }
-  dialog.ontouchmove = (event) => {
-    if (!touch || event.touches.length !== 1) return
-    const { clientX: x, clientY: y } = event.touches[0]
-    if (!touch.axis && Math.hypot(x - touch.x, y - touch.y) >= 23) {
-      touch.axis = Math.abs(x - touch.x) > Math.abs(y - touch.y) ? 'x' : 'y'
-      if (touch.axis === 'x') setLane(targetLane + Math.sign(x - touch.x))
+  dialog.onpointermove = (event) => {
+    if (drag?.id !== event.pointerId) return
+    const x = event.clientX - drag.x
+    const y = event.clientY - drag.y
+    if (!drag.axis) {
+      if (Math.hypot(x, y) < 8) return
+      drag.axis = Math.abs(x) > Math.abs(y) ? 'x' : 'y'
     }
-    if (touch.axis === 'y') {
-      gestureMove(touch.lastY - y)
-      touch.lastY = y
-    }
+    if (drag.axis === 'x') turn(x / 260)
+    else move(-y / Math.max(340, innerHeight * 0.71))
+    drag.x = event.clientX
+    drag.y = event.clientY
   }
-  dialog.ontouchend = dialog.ontouchcancel = () => { touch = undefined }
+  dialog.onlostpointercapture = () => { drag = undefined }
 
   function tick(ms) {
-    const dt = Math.max(0, Math.min(120, ms - last))
+    const dt = Math.max(0, Math.min(110, ms - last))
     last = ms
     if (document.hidden) return false
     if (returning) {
       fade = clamp(fade + dt / returnDuration)
-      dialog.style.setProperty('--game-hud', 1 - smooth(fade * 2.1))
+      dialog.style.setProperty('--cutaway-controls', 1 - smooth(fade * 2))
       if (fade === 1) finish()
       return true
     }
-    if (paused && !changed && lane === targetLane) return false
-    changed = false
-    lane = mix(lane, targetLane, reduced.matches ? 1 : 1 - Math.exp(-dt / 85))
-    if (Math.abs(lane - targetLane) < 0.005) lane = targetLane
-    if (!paused && !reduced.matches) {
-      const target = (direction < 0 ? -2.48 : 1) + direction * boost
-      speed = mix(speed, target, 1 - Math.exp(-dt / 150))
-      boost *= Math.exp(-dt / 560)
-      const before = playhead
-      const from = distance()
-      playhead = Math.max(0, Math.min(end, playhead + dt * speed))
-      collect(from, distance())
-      if (before < runDuration && playhead >= runDuration && speed > 0) whoosh('enter')
-      const covered = gateProgress() >= coverPoint
-      if (covered !== revealed) {
-        revealed = covered
-        if (!covered && backAtCover) beginReturn()
-        else showScene(covered ? 'next' : 'arcade')
-      }
-      if (playhead === end && direction > 0) finish()
-      else if (playhead === 0 && direction < 0) beginReturn()
+    const before = progress
+    const fromAngle = inspect
+    const easing = reduced.matches ? 1 : 1 - Math.exp(-dt / 126)
+    progress = mix(progress, target, easing)
+    inspect = mix(inspect, angle, easing)
+    if (Math.abs(progress - target) < 0.0018) progress = target
+    if (Math.abs(inspect - angle) < 0.002) inspect = angle
+
+    if (before < openingEnd && progress >= openingEnd && !reduced.matches) whoosh('enter')
+    const nowCovered = progress >= veilAt
+    if (covered !== nowCovered) {
+      covered = nowCovered
+      if (!covered && backAtCover) beginReturn()
+      else showScene(covered ? 'next' : 'mechanism')
     }
-    status()
-    const arrival = reduced.matches ? 1 : smooth(playhead / 520)
-    dialog.style.setProperty('--game-hud', arrival * (1 - smooth(gateProgress() / coverPoint)))
-    return true
+    if (progress === 1) finish()
+    else if (progress === 0 && leaving) beginReturn()
+    dialog.style.setProperty('--cutaway-controls', 1 - smooth(gateProgress() / coverPoint))
+    const updated = revision !== mechanismRevision()
+    revision = mechanismRevision()
+    return updated || before !== progress || fromAngle !== inspect || returning || progress === 1
   }
 
   return { start, tick, gateProgress, fade: () => fade, open: () => dialog.open, frame }

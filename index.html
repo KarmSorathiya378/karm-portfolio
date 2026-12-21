@@ -283,7 +283,7 @@
                 >Enter my studio <svg class="ne"><use href="#arrow" /></svg
               ></a>
               <button id="replay" class="text-link">
-                Play Signal Run <svg><use href="#arrow" /></svg>
+                Look inside the TV <svg><use href="#arrow" /></svg>
               </button>
             </div>
           </div>
@@ -450,33 +450,20 @@
         <div id="type-help">Press Enter to send<span> · </span> AI answers can be wrong.</div>
       </div>
     </dialog>
-    <dialog id="travel" aria-labelledby="game-title" aria-describedby="travel-help" autofocus>
-      <div class="game-top">
+    <dialog id="travel" aria-labelledby="cutaway-title" aria-describedby="travel-help" autofocus>
+      <div class="cutaway-top">
         <button id="travel-back" type="button">
           <svg aria-hidden="true"><use href="#arrow" /></svg> Back
         </button>
-        <h2 id="game-title">Signal Run<span>.</span></h2>
-        <div class="game-score">
-          <div id="signal-lights" aria-hidden="true"><i></i><i></i><i></i></div>
-          <span>Signals</span>
-          <output id="signal-score" aria-live="polite">0 / 3</output>
-        </div>
+        <h2 id="cutaway-title">Inside the TV<span>.</span></h2>
       </div>
-      <div class="game-bottom">
-        <div class="game-instructions">
-          <p id="signal-prompt"></p>
-          <p><span class="game-scroll">Scroll</span><span class="game-swipe">Swipe</span> to move</p>
-        </div>
-        <div class="game-controls" role="group" aria-label="Receiver controls">
-          <button id="travel-left" type="button" aria-label="Steer left"><svg aria-hidden="true"><use href="#arrow" /></svg></button>
-          <button id="travel-pause" type="button">Pause</button>
-          <button id="travel-right" type="button" aria-label="Steer right"><svg aria-hidden="true"><use href="#arrow" /></svg></button>
-        </div>
+      <div class="cutaway-bottom">
+        <p class="cutaway-hint"><span class="cutaway-scroll">Scroll</span><span class="cutaway-swipe">Swipe up</span> to open · Drag sideways to turn</p>
         <button id="travel-next" type="button">Continue <svg aria-hidden="true"><use href="#arrow" /></svg></button>
       </div>
       <p class="sr-only" id="travel-help">
-        Steer left or right to collect signals. Scroll or swipe to go forward or back, or use the up and down arrows.
-        Space pauses. Escape returns to the portfolio. End continues to the next section.
+        Scroll or swipe to open the layers and move on to the next section. Arrow Up and Down also move through
+        the cutaway. Arrow Left and Right turn it. Escape goes back. End continues to the next section.
       </p>
     </dialog>
     <footer>
