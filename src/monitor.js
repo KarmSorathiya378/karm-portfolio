@@ -1,40 +1,8 @@
 import { projects } from './content.js'
-import { mix, smooth } from './pose.js'
 
 const yellow = '#ffb338'
 const cream = '#fff8de'
 const mint = '#8efacf'
-
-export function showSmile(ctx, blink, x, y, tuning = 0) {
-  ctx.save()
-  ctx.translate(x * (1 - tuning), y * (1 - tuning))
-  ctx.shadowColor = '#ffab43'
-  ctx.shadowBlur = mix(13, 18, tuning)
-  ctx.fillStyle = '#ffb03a'
-  const lid = blink * (1 - smooth(tuning * 1.35))
-  if (lid > 0) {
-    ctx.beginPath()
-    for (const center of [213, 427]) {
-      const height = 114 * lid
-      ctx.roundRect(center - 25, 167 - height / 2, 50, height, Math.min(20, height / 2))
-    }
-    ctx.fill()
-  }
-  const angle = 0.163 * Math.PI
-  ctx.strokeStyle = '#ffb03a'
-  ctx.lineCap = 'round'
-  ctx.lineWidth = mix(22, 5, tuning)
-  ctx.beginPath()
-  for (let i = 0; i <= 30; i++) {
-    const a = mix(Math.PI - angle, angle, i / 30)
-    ctx.lineTo(
-      mix(320 + 102 * Math.cos(a), 18 + 604 * i / 30, tuning),
-      mix(210 + 102 * Math.sin(a), 261, tuning),
-    )
-  }
-  ctx.stroke()
-  ctx.restore()
-}
 
 function text(ctx, str, size, x, y, color = cream) {
   ctx.font = 'bold ' + size + 'px monospace'

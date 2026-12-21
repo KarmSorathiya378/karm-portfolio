@@ -1,5 +1,4 @@
-import { coverPoint, drawMechanism } from './mechanism.js'
-import { drawScreenEntry } from './screen-entry.js'
+import { coverPoint, drawMemories } from './travel.js'
 import { clamp, mix, smooth } from './pose.js'
 import { chime, whoosh } from './sound.js'
 
@@ -98,7 +97,7 @@ function circuit(ctx, x, y, s, t, a) {
   if (a <= 0) return
   ctx.save()
   ctx.globalAlpha = a
-  glow(ctx, x, y, s * 0.76, '#447c6dc2')
+  glow(ctx, x, y, s * 0.76, '#815bffb0')
   ctx.translate(x, y)
   ctx.rotate(-0.27)
   ctx.lineWidth = Math.max(1, s * 0.00136)
@@ -114,16 +113,95 @@ function circuit(ctx, x, y, s, t, a) {
       path.lineTo(bend, lane)
       path.lineTo(bend + offset, lane + Math.sign(i) * offset)
       path.lineTo(end + offset, lane + Math.sign(i) * offset)
-      ctx.strokeStyle = '#a6d9b14d'
+      ctx.strokeStyle = '#a494ff37'
       ctx.stroke(path)
-      circle(ctx, end + offset, lane + Math.sign(i) * offset, s * 0.004, '#c7e6bb70')
+      circle(ctx, end + offset, lane + Math.sign(i) * offset, s * 0.004, '#d5cfff63')
       ctx.setLineDash([s * 0.023, s * 1.3])
       ctx.lineDashOffset = -s * ((t * 0.24 + seed(i * 3 + side)) % 1.323)
-      ctx.strokeStyle = i % 3 ? '#a7d3b9bb' : '#ff946a'
+      ctx.strokeStyle = i % 3 ? '#b2b5ffbb' : '#ff946a'
       ctx.stroke(path)
       ctx.setLineDash([])
     }
   }
+  ctx.restore()
+}
+
+function throughScreen(ctx, w, h, p, distance, warp, fade) {
+  const star = '#ffedc4'
+  if (warp >= coverPoint) {
+    ctx.save()
+    ctx.fillStyle = star
+    ctx.globalAlpha = (1 - clamp((warp - coverPoint) / (1 - coverPoint))) ** 1.35 * (1 - fade)
+    ctx.fillRect(0, 0, w, h)
+    ctx.restore()
+    return
+  }
+  const rush = warp / coverPoint
+  const delta = p - 0.485
+  const cover = distance == null ? 1 - smooth((Math.abs(delta) - 0.075) / 0.155) : 1 - fade
+  if (cover <= 0) return
+  ctx.save()
+  ctx.globalAlpha = cover
+  ctx.fillStyle = '#1c103e'
+  ctx.fillRect(0, 0, w, h)
+  const R = Math.hypot(w, h) * 0.5
+  const x = w / 2,
+    y = h / 2
+  glow(ctx, x, y, R * 0.78, '#6939fbe0')
+  glow(ctx, x, y, R * 0.31, '#c451a378')
+  ctx.translate(x, y)
+  const d = distance ?? (p < 0.485 ? -0.65 + (p - 0.485) * 6 : 4.9 + (p - 0.485) * 6)
+  const unit = Math.min(w, h)
+  const phase = (d + 12) * 0.92 + 2.6 * rush ** 2
+  // Repeating CRT outlines with a shared vanishing point.
+  glow(ctx, 0, 0, unit * 0.18, '#ff9e75ad')
+  glow(ctx, 0, 0, unit * 0.047, '#fff6cecc')
+  for (let j = 18; j >= 0; j--) {
+    const z = (j + 1 - (phase % 1)) * 0.365 + 0.175
+    const k = 1 / z
+    const dx = w * 0.415 * k,
+      dy = h * 0.412 * k
+    ctx.save()
+    ctx.rotate(0.105 * Math.sin(d * 1.85 + z))
+    ctx.globalAlpha *= Math.min(1, 0.23 + 0.73 * k)
+    ctx.beginPath()
+    ctx.roundRect(-dx, -dy, 2 * dx, 2 * dy, Math.min(dx, dy) * 0.56)
+    ctx.lineWidth = 0.65 + 1.83 * k
+    ctx.strokeStyle = (j - Math.floor(phase)) % 4 === 0 ? '#ffa85aba' : '#ccbfff6a'
+    ctx.stroke()
+    ctx.setLineDash([1, 9])
+    ctx.lineWidth = Math.max(1, 3.8 * k)
+    ctx.strokeStyle = '#daccff64'
+    ctx.stroke()
+    ctx.restore()
+  }
+  ctx.save()
+  for (let i = 0; i < 208; i++) {
+    const a = seed(i) * tau
+    const ratio = ((seed(i + 980) + phase * 0.26) % 1) ** 2
+    const r = ratio + 0.022,
+      trail = ratio * (0.033 + seed(i + 230) * 0.12 + 0.92 * rush ** 2)
+    if (i % 13 === 0)
+      shine(
+        ctx,
+        Math.cos(a) * r * w,
+        Math.sin(a) * r * h,
+        unit * (0.004 + 0.021 * ratio),
+        i % 2 ? '#ffce59' : '#b6ffef',
+      )
+    ctx.beginPath()
+    ctx.moveTo(Math.cos(a) * r * w, Math.sin(a) * r * h)
+    ctx.lineTo(Math.cos(a) * (r + trail) * w, Math.sin(a) * (r + trail) * h)
+    ctx.lineWidth = 0.6 + 2 * ratio
+    ctx.strokeStyle = ['#ffb557', '#ffffffbf', '#af99ff8c', '#c1c3ff88'][i % 4]
+    ctx.stroke()
+  }
+  ctx.restore()
+  drawMemories(ctx, w, h, d)
+  // The horizon light itself becomes the matte for the next scene.
+  const radius = unit * (0.018 + 0.13 * rush ** 2) + 3.05 * R * rush ** 6
+  if (rush) glow(ctx, 0, 0, unit * (0.09 + rush * 0.64), '#ffbe7799')
+  shine(ctx, 0, 0, radius, star)
   ctx.restore()
 }
 
@@ -205,7 +283,7 @@ export function initJourney(reduced) {
   window.addEventListener('resize', resize)
   let cup,
     last = 0,
-    mechanismVisible = false,
+    portal = false,
     previous = -1,
     covered = false
   function spill(button, machine, jump) {
@@ -226,16 +304,15 @@ export function initJourney(reduced) {
     document.body.classList.add('pouring')
     whoosh('spill')
   }
-  function draw(ms, p, dirty, mechanism, gateProgress = 0, fade = 0, glass = null) {
+  function draw(ms, p, dirty, distance, warp = 0, fade = 0) {
     const time = reduced.matches ? 0 : ms / 1000
-    const burst = mechanism != null
-    const entering = glass && p >= 0.17
-    if ((entering || burst) && !mechanismVisible) whoosh('enter')
-    mechanismVisible = entering || burst
-    if (burst && gateProgress < coverPoint && fade === 0) {
-      // The cutaway covers the desk. Paint only the visible canvas.
+    const burst = distance != null || (p > 0.255 && p < 0.715 && !reduced.matches)
+    if (burst && !portal) whoosh('enter')
+    portal = burst
+    if (distance != null && warp < coverPoint && fade === 0) {
+      // The opaque tunnel covers the desk. Paint only the visible canvas.
       covered = true
-      drawMechanism(ctx, w, h, mechanism, gateProgress, 1)
+      throughScreen(ctx, w, h, p, distance, warp, fade)
       return
     }
     if (!dirty && !cup && !covered && p === previous && (reduced.matches || ms - last < 42 || p === 4)) return
@@ -271,9 +348,8 @@ export function initJourney(reduced) {
       1 - smooth(Math.abs(p - 2) / 0.64),
     )
     if (covered) ctx.clearRect(0, 0, w, h)
-    covered = burst || !!glass || !!cup
-    if (burst) drawMechanism(ctx, w, h, mechanism, gateProgress, 1 - fade)
-    else if (glass) drawScreenEntry(ctx, w, h, p, glass)
+    covered = burst || !!cup
+    if (burst) throughScreen(ctx, w, h, p, distance, warp, fade)
     if (cup) {
       const age = clamp((ms - cup.start) / 1740)
       cup.machine.tip(smooth(age / 0.235))

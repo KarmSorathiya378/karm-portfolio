@@ -478,10 +478,6 @@ h1 {
 #passage {
   z-index: 5;
 }
-.approaching-screen :is(header, footer) {
-  opacity: var(--desk-chrome, 1);
-  transition: none;
-}
 .greeting {
   font:
     600 clamp(30px, min(3.3vw, 5svh), 62px) / 1 Caveat,
@@ -1307,7 +1303,7 @@ body:has(#project[open]) :is(header, footer, #work .copy) {
   left: calc(var(--dot) / 2 - 1px);
   bottom: calc(var(--dot) / 2);
   width: 2px;
-  background: #a2c6b45c;
+  background: #b59cff5c;
 }
 #timeline::after {
   background: #ffa056;
@@ -1330,8 +1326,8 @@ body:has(#project[open]) :is(header, footer, #work .copy) {
 #timeline span {
   width: var(--dot);
   height: var(--dot);
-  background: #1f4037;
-  border: 1px solid #b2d4bd96;
+  background: #251750;
+  border: 1px solid #b7a0ff96;
   border-radius: 50%;
   font: 600 0.87em monospace;
   display: grid;
@@ -1345,7 +1341,7 @@ body:has(#project[open]) :is(header, footer, #work .copy) {
   font-size: clamp(16px, min(1.58vw, 3.2svh), 33px);
   font-weight: 590;
   letter-spacing: -0.03em;
-  color: #c3d8c6;
+  color: #c5b5ec;
 }
 #timeline button:is([aria-pressed='true'], :hover) strong {
   color: #fff4dc;
@@ -1363,7 +1359,7 @@ body:has(#project[open]) :is(header, footer, #work .copy) {
   grid-column: 2;
   line-height: 1.45;
   max-width: 27em;
-  color: #e3ead7;
+  color: #e1d9fc;
   font-size: 1.02em;
   letter-spacing: -0.016em;
 }
@@ -2187,72 +2183,30 @@ body.reading {
 #travel {
   touch-action: none;
   overflow: hidden;
-  color: #232f2b;
-  cursor: grab;
 }
-#travel:active { cursor: grabbing; }
-.cutaway-top,
-.cutaway-bottom {
+#travel-back {
   position: absolute;
-  inset-inline: var(--inset);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.8rem;
-  opacity: var(--cutaway-controls, 1);
-  pointer-events: none;
-}
-.cutaway-top { top: calc(var(--vertical) + env(safe-area-inset-top)); }
-.cutaway-bottom { bottom: calc(var(--vertical) + env(safe-area-inset-bottom)); }
-#cutaway-title {
-  margin: 0;
-  font-size: clamp(1.55rem, 3.8vw, 4.1rem);
-  font-weight: 750;
-  letter-spacing: -0.074em;
-  white-space: nowrap;
-}
-#cutaway-title span { color: #a44826; }
-.cutaway-hint {
-  color: #44504a;
-  font-size: 0.84rem;
-  line-height: 1.4;
-  font-weight: 650;
-}
-.cutaway-swipe { display: none; }
-@media (pointer: coarse) {
-  .cutaway-swipe { display: inline; }
-  .cutaway-scroll { display: none; }
-}
-#travel button {
+  top: calc(var(--vertical) + env(safe-area-inset-top));
+  left: calc(var(--inset) + env(safe-area-inset-left));
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 0.42em;
+  gap: 0.52em;
   min-height: 44px;
-  padding: 0.37em 0.8em;
-  border: 1px solid #a49c8c;
-  border-radius: 0.36rem;
-  background: #f8f0e3;
-  color: #273630;
-  box-shadow: 0 2px 0 #bdb1a0;
-  font-size: 0.84rem;
-  font-weight: 690;
-  pointer-events: auto;
-  touch-action: manipulation;
-  transition: background-color 0.2s, translate 0.16s, box-shadow 0.16s;
+  padding: 0.35em 0.84em;
+  border: 1px solid #fffaf160;
+  border-radius: 99px;
+  background: #1c103ea6;
+  color: #fffaf1;
+  font-size: 0.83rem;
+  font-weight: 610;
+  transition: background 0.24s;
 }
-#travel button:active {
-  translate: 0 2px;
-  box-shadow: 0 0 0 #bdb1a0;
+#travel-back:hover,
+#travel-back:focus-visible {
+  background: #1c103e;
 }
-#travel button:focus-visible { outline: 2px solid #a44826; outline-offset: 3px; }
-@media (hover: hover) {
-  #travel button:hover { background: #efdfca; }
-}
-#travel-back svg { rotate: 180deg; }
-@media (max-width: 520px) {
-  .cutaway-hint { max-width: 18ch; font-size: 0.77rem; }
-  #travel button { padding-inline: 0.65em; }
+#travel-back svg {
+  rotate: 180deg;
 }
 /* Pip's console. The recessed display sits in a brushed metal keyboard. */
 #typing {
