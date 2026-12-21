@@ -283,7 +283,7 @@
                 >Enter my studio <svg class="ne"><use href="#arrow" /></svg
               ></a>
               <button id="replay" class="text-link">
-                Replay the flight <svg><use href="#arrow" /></svg>
+                Replay the reel <svg><use href="#arrow" /></svg>
               </button>
             </div>
           </div>
@@ -450,12 +450,20 @@
         <div id="type-help">Press Enter to send<span> · </span> AI answers can be wrong.</div>
       </div>
     </dialog>
-    <dialog id="travel" aria-label="Fly through Karm’s work" aria-describedby="travel-help" autofocus>
+    <dialog id="travel" aria-label="Karm’s project reel" aria-describedby="travel-help" autofocus>
       <button id="travel-back" type="button">
         <svg aria-hidden="true"><use href="#arrow" /></svg> Back
       </button>
+      <div class="reel-caption">
+        <p id="reel-medium"></p>
+        <h2 id="reel-title"></h2>
+        <p id="reel-note"></p>
+      </div>
+      <p class="reel-gesture" aria-hidden="true">
+        <span class="reel-scroll">Scroll</span><span class="reel-swipe">Swipe</span> forward or back
+      </p>
       <div class="sr-only" id="travel-help">
-        PC Builder Lab, 3DHV, Marshell, Orbit and Bloom. Scroll, swipe or use the arrow keys to fly either
+        PC Builder Lab, 3DHV, Marshell, Orbit and Bloom. Scroll, swipe or use the arrow keys to move either
         way. Space pauses the flight, Escape goes back, and End takes you to the next scene.
       </div>
     </dialog>

@@ -91,7 +91,7 @@ function tipCup(button) {
 const root = document.documentElement
 const colors = [
   [224, 219, 252],
-  [25, 15, 64],
+  [20, 45, 39],
   [176, 231, 216],
   [255, 210, 146],
   [255, 104, 48],
@@ -211,17 +211,17 @@ function park() {
 }
 initKeyboard(park, reduced, (index) => player.choose(index))
 function visitTimeline(replay = false) {
-  const positions = { source: replay ? 3 : 0, tunnel: replay ? 3 : 0.485, next: replay ? 3 : 1 }
+  const positions = { source: replay ? 3 : 0, reel: replay ? 3 : 0.485, next: replay ? 3 : 1 }
   park()
   armed = false
   if (!replay) {
-    position = positions.tunnel
+    position = positions.reel
     window.scrollTo(0, height * position)
     compose(position)
   }
   travel.start(
     (scene) => {
-      // Swap cameras under the star or the returning tunnel.
+      // Swap camera poses under the exposure sweep.
       position = positions[scene]
       window.scrollTo({ top: chapters[position]?.offsetTop ?? height * position, behavior: 'instant' })
       compose(position)
@@ -382,7 +382,7 @@ function tick(ms) {
   last = ms
   if (travel.open()) {
     const redraw = travel.tick(ms)
-    if (redraw || dirty) journey.draw(ms, position, true, travel.distance(), travel.warp(), travel.fade())
+    if (redraw || dirty) journey.draw(ms, position, true, travel.distance(), travel.exposure(), travel.fade())
     dirty = !travel.open()
     return
   }
