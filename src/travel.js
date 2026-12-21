@@ -1,4 +1,4 @@
-import { coverPoint, prepareFilm, reel } from './film.js'
+import { coverPoint, firstFrameDistance, prepareFilm, reel } from './film.js'
 import { clamp, mix, smooth } from './pose.js'
 import { chime, whoosh } from './sound.js'
 
@@ -17,7 +17,7 @@ export function initTravel(reduced) {
   let paused, previous, changed, gesture, lastInput, touchY, backAtCover
 
   const exposure = () => clamp((playhead - reelDuration) / exposureDuration)
-  const distance = () => (playhead / reelDuration) * 5.14 - 0.39
+  const distance = () => (playhead / reelDuration) * 5.14 + firstFrameDistance
 
   function showCaption(index) {
     const entry = reel[index]
@@ -46,7 +46,7 @@ export function initTravel(reduced) {
     lastInput = -Infinity
     touchY = undefined
     prepareFilm()
-    dialog.style.removeProperty('--reel-caption')
+    dialog.style.setProperty('--reel-caption', reduced.matches ? 1 : 0)
     dialog.showModal()
   }
 
@@ -187,7 +187,8 @@ export function initTravel(reduced) {
       if (playhead === end && direction > 0) finish()
       else if (playhead === 0 && direction < 0) beginReturn()
     }
-    dialog.style.setProperty('--reel-caption', 1 - smooth(exposure() / coverPoint))
+    const arrival = reduced.matches ? 1 : smooth(playhead / 560)
+    dialog.style.setProperty('--reel-caption', arrival * (1 - smooth(exposure() / coverPoint)))
     const current = Math.min(reel.length - 1, Math.max(0, Math.round(distance())))
     if (current !== previous) {
       previous = current

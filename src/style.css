@@ -478,6 +478,10 @@ h1 {
 #passage {
   z-index: 5;
 }
+.approaching-screen :is(header, footer) {
+  opacity: var(--desk-chrome, 1);
+  transition: none;
+}
 .greeting {
   font:
     600 clamp(30px, min(3.3vw, 5svh), 62px) / 1 Caveat,

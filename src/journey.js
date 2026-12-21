@@ -1,4 +1,4 @@
-import { coverPoint, drawFilm } from './film.js'
+import { coverPoint, drawFilm, drawScreenEntry } from './film.js'
 import { clamp, mix, smooth } from './pose.js'
 import { chime, whoosh } from './sound.js'
 
@@ -126,12 +126,6 @@ function circuit(ctx, x, y, s, t, a) {
   ctx.restore()
 }
 
-function reelTransition(ctx, w, h, p, distance, exposure, fade) {
-  const cover = distance == null ? 1 - smooth((Math.abs(p - 0.485) - 0.075) / 0.155) : 1 - fade
-  const position = distance ?? (p < 0.485 ? -0.39 : 4.75) + (p - 0.485) * 1.8
-  drawFilm(ctx, w, h, position, exposure, cover)
-}
-
 function coffee(ctx, w, h, cx, cy, age) {
   // The impact travels in expanding irregular rings. Satellite drops are
   // launched before the rim and fold back into it as the pool spreads.
@@ -231,15 +225,16 @@ export function initJourney(reduced) {
     document.body.classList.add('pouring')
     whoosh('spill')
   }
-  function draw(ms, p, dirty, distance, exposure = 0, fade = 0) {
+  function draw(ms, p, dirty, distance, exposure = 0, fade = 0, glass = null) {
     const time = reduced.matches ? 0 : ms / 1000
-    const burst = distance != null || (p > 0.255 && p < 0.715 && !reduced.matches)
-    if (burst && !reelVisible) whoosh('enter')
-    reelVisible = burst
-    if (distance != null && exposure < coverPoint && fade === 0) {
+    const burst = distance != null
+    const entering = glass && p >= 0.17
+    if ((entering || burst) && !reelVisible) whoosh('enter')
+    reelVisible = entering || burst
+    if (burst && exposure < coverPoint && fade === 0) {
       // The film table covers the desk. Paint only the visible canvas.
       covered = true
-      reelTransition(ctx, w, h, p, distance, exposure, fade)
+      drawFilm(ctx, w, h, distance, exposure, 1)
       return
     }
     if (!dirty && !cup && !covered && p === previous && (reduced.matches || ms - last < 42 || p === 4)) return
@@ -275,8 +270,9 @@ export function initJourney(reduced) {
       1 - smooth(Math.abs(p - 2) / 0.64),
     )
     if (covered) ctx.clearRect(0, 0, w, h)
-    covered = burst || !!cup
-    if (burst) reelTransition(ctx, w, h, p, distance, exposure, fade)
+    covered = burst || !!glass || !!cup
+    if (burst) drawFilm(ctx, w, h, distance, exposure, 1 - fade)
+    else if (glass) drawScreenEntry(ctx, w, h, p, glass)
     if (cup) {
       const age = clamp((ms - cup.start) / 1740)
       cup.machine.tip(smooth(age / 0.235))

@@ -6,6 +6,7 @@ import { profile, projects as discCatalog } from './content.js'
 import { initProjects } from './projects.js'
 import { initAudio, chime } from './sound.js'
 import { initMachine } from './machine.js'
+import { reelEntry, smooth } from './pose.js'
 
 const get = (selector) => document.querySelector(selector)
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
@@ -96,6 +97,7 @@ const colors = [
   [255, 210, 146],
   [255, 104, 48],
 ]
+const screenLight = [248, 233, 212]
 const labels = ['', 'Pick a disc', 'About me', 'Get in touch', 'Back to top']
 let height = chapters[0].offsetHeight
 let active = -1
@@ -146,11 +148,6 @@ function enter(index) {
   meta.content = 'rgb(' + colors[index].join(',') + ')'
 }
 
-function smooth(value) {
-  const s = Math.min(1, Math.max(0, value))
-  return s * s * (3 - 2 * s)
-}
-
 function compose(progress) {
   if (progress > 3.94 && !signed) {
     sign()
@@ -165,9 +162,18 @@ function compose(progress) {
   if (active !== nearest) enter(nearest)
   const left = Math.min(chapters.length - 2, Math.floor(progress))
   const blend = smooth((progress - left - 0.18) / 0.64)
-  const color = colors[left].map((start, i) => Math.round(start + (colors[left + 1][i] - start) * blend))
+  const reversing = destination === 0 && document.body.classList.contains('approaching-screen')
+  const entering =
+    !reduced.matches && progress > 0.05 && progress <= reelEntry &&
+    (destination === 1 || (active === 0 && (destination === null || reversing)))
+  const color = entering
+    ? colors[0].map((start, i) => Math.round(start + (screenLight[i] - start) * smooth(progress / reelEntry)))
+    : colors[left].map((start, i) => Math.round(start + (colors[left + 1][i] - start) * blend))
   root.style.setProperty('--bg', 'rgb(' + color.join(',') + ')')
-  root.style.setProperty('--day', 1 - smooth((progress - 0.12) / 0.38))
+  const dusk = entering ? smooth((progress - 0.07) / 0.28) : smooth((progress - 0.12) / 0.38)
+  root.style.setProperty('--day', 1 - dusk)
+  document.body.classList.toggle('approaching-screen', entering)
+  if (entering) root.style.setProperty('--desk-chrome', 1 - smooth((progress - 0.14) / 0.18))
   frames.forEach((frame, i) => {
     const offset = i - progress
     const alpha =
@@ -178,13 +184,13 @@ function compose(progress) {
     frame.style.opacity = alpha
     if (alpha > 0) frame.style.transform = 'translateY(' + offset * 46 + 'svh)'
   })
-  machine.arrange(progress, nearest, blend, left)
+  machine.arrange(progress, nearest, blend, left, entering)
 }
 
 function measure() {
   const previousHeight = height
   height = chapters[0].offsetHeight
-  if (travel.open() && position === 0.485) window.scrollTo(0, height * position)
+  if (travel.open() && position === reelEntry) window.scrollTo(0, height * position)
   else if (active >= 0 && previousHeight !== height) {
     transition = null
     window.scrollTo(0, chapters[destination ?? active].offsetTop)
@@ -211,7 +217,7 @@ function park() {
 }
 initKeyboard(park, reduced, (index) => player.choose(index))
 function visitTimeline(replay = false) {
-  const positions = { source: replay ? 3 : 0, reel: replay ? 3 : 0.485, next: replay ? 3 : 1 }
+  const positions = { source: replay ? 3 : 0, reel: replay ? 3 : reelEntry, next: replay ? 3 : 1 }
   park()
   armed = false
   if (!replay) {
@@ -414,7 +420,7 @@ function tick(ms) {
     position += Math.max(-limit, Math.min(limit, movement))
   }
   if (position < 0.04) armed = true
-  if (armed && position >= 0.475) {
+  if (armed && position >= reelEntry) {
     armed = false
     if (
       !reduced.matches &&
@@ -432,8 +438,8 @@ function tick(ms) {
   const t = reduced.matches ? 0 : ms / 1000
   if (viewer.open) projects.draw(t, dirty)
   if (!viewer.open) {
-    journey.draw(ms, reduced.matches ? Math.round(position) : position, dirty)
     machine.update(t, dt, dirty || moving)
+    journey.draw(ms, reduced.matches ? Math.round(position) : position, dirty, undefined, 0, 0, machine.glass())
   }
   dirty = false
 }

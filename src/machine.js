@@ -1,10 +1,35 @@
 import { initLead } from './lead.js'
 import { showDisc } from './monitor.js'
 import { chime } from './sound.js'
-import { clamp, mix, pose, smooth } from './pose.js'
+import { clamp, mix, pose, reelEntry, smileProgress, smooth } from './pose.js'
 
 const compact = matchMedia('(max-aspect-ratio:9/10), (max-width:740px) and (orientation:portrait)')
 const tau = Math.PI * 2
+
+// Glass bounds measured against the four pre-rendered approach poses.
+const posterScreens = [
+  [0.367, 0.313, 0.25, 0.173, 0.047],
+  [0.365, 0.317, 0.257, 0.178, 0.039],
+  [0.358, 0.330, 0.280, 0.194, 0.009],
+  [0.287, 0.346, 0.422, 0.294, 0],
+]
+
+function posterOutline(rect, profile) {
+  const [left, top, width, height, slant] = profile
+  const rim = []
+  for (let corner = 0; corner < 4; corner++) {
+    for (let step = 0; step <= 5; step++) {
+      const angle = (corner + step / 5) * Math.PI / 2
+      const x = (corner === 0 || corner === 3 ? 0.89 : 0.11) + 0.11 * Math.cos(angle)
+      const y = (corner < 2 ? 0.85 : 0.15) + 0.15 * Math.sin(angle)
+      rim.push({
+        x: rect.left + rect.width * (left + width * x),
+        y: rect.top + rect.height * (top + height * y + slant * x),
+      })
+    }
+  }
+  return rim
+}
 
 export function initMachine(reduced, travel, spill, choose) {
   const machine = document.querySelector('#machine')
@@ -94,6 +119,9 @@ export function initMachine(reduced, travel, spill, choose) {
   let step = 0
   let phase = 0
   let position = 0
+  let opening = false
+  let glass = null
+  let posterFrame = 0
   function setStep(i) {
     step = i
     phases.forEach((button, n) => button.setAttribute('aria-pressed', i === n))
@@ -230,8 +258,10 @@ export function initMachine(reduced, travel, spill, choose) {
     loadAngles()
     changed = true
   })
-  function arrange(p, nearest, blend, left) {
+  function arrange(p, nearest, blend, left, entering = false) {
     position = p
+    opening = entering
+    if (!opening) glass = null
     if (nearest !== current) {
       spinGoal = Math.round(spinGoal / tau) * tau
       if (!awake) setPower(true)
@@ -253,6 +283,21 @@ export function initMachine(reduced, travel, spill, choose) {
     let y = mix(compact.matches ? mix(stageY[left], stageY[left + 1], blend) : 0.5, 0.5, dive)
     let zoom =
       1 + Math.pow(dive, 3) * (compact.matches ? 3.5 : 4.1) + Math.sin(Math.abs(p - nearest) * Math.PI) * 0.06
+    if (opening) {
+      const settle = smooth((p - 0.275) / (reelEntry - 0.275))
+      const size = machine.offsetWidth
+      if (!render) {
+        const front = Math.min(3, state.frame)
+        posterFrame = frames.get('turn' + front)?.naturalWidth ? front : 0
+      }
+      const [left, top, width, height, slant] = posterScreens[render ? 3 : posterFrame]
+      const cover = Math.max(innerWidth / (size * width), innerHeight / (size * height)) * 1.15
+      zoom = mix(zoom, Math.max(zoom, cover), settle)
+      if (!render) {
+        x += (0.5 - left - width / 2) * size * zoom / innerWidth * settle
+        y += (0.5 - top - (height + slant) / 2) * size * zoom / innerHeight * settle
+      }
+    }
     if (play) {
       document.documentElement.style.setProperty('--tv-size', machine.offsetWidth * 1.14 + 'px')
       x = mix(x, 0.5, play.center)
@@ -341,7 +386,7 @@ export function initMachine(reduced, travel, spill, choose) {
       const expose =
         1 -
         (1 - Math.min(1, Math.abs(position - 1) * 2.2)) * (1 - Math.max(0, 1 - Math.abs(phase - 1))) * 0.78
-      render({
+      const outline = render({
         ...state,
         t,
         brightness,
@@ -360,7 +405,10 @@ export function initMachine(reduced, travel, spill, choose) {
         ),
         roll: state.roll * (1 - (play?.center || 0)),
         apart: state.apart * expose,
+        opening,
+        tuning: opening ? smileProgress(position) : 0,
       })
+      glass = outline ? { outline, still: false } : null
       if (!showed) {
         poster.hidden = true
         // A direct link to Work can paint the fallback before WebGL is ready.
@@ -373,18 +421,24 @@ export function initMachine(reduced, travel, spill, choose) {
       const frame = 'turn' + state.frame
       const transition = frames.get(frame)
       const tipFrame = Math.round((state.pour || 0) * 4)
+      const approach = posterFrame ? 'turn' + posterFrame : 'hello'
       const file =
-        !awake && !power.hidden
-          ? 'off' + current
-          : tipFrame
-            ? (current === 3 ? 'spill' : 'pour') + tipFrame
-            : transition?.naturalWidth
-              ? frame
-              : i
-                ? 'spin' + i
-                : ['hello', 'phase' + step, 'player', 'sketch' + sketch, 'mail'][current]
+        opening
+          ? approach
+          : !awake && !power.hidden
+            ? 'off' + current
+            : tipFrame
+              ? (current === 3 ? 'spill' : 'pour') + tipFrame
+              : transition?.naturalWidth
+                ? frame
+                : i
+                  ? 'spin' + i
+                  : ['hello', 'phase' + step, 'player', 'sketch' + sketch, 'mail'][current]
       const path = '/bot/' + file + '.webp'
       if (poster.getAttribute('src') !== path) poster.src = path
+      glass = opening
+        ? { outline: posterOutline(poster.getBoundingClientRect(), posterScreens[posterFrame]), still: true }
+        : null
       fallback.hidden = file !== 'player'
       if (!fallback.hidden) {
         const ctx = fallback.getContext('2d')
@@ -419,5 +473,5 @@ export function initMachine(reduced, travel, spill, choose) {
       }
     }
   }
-  return { arrange, update, tip, ready, playback, preview: previewDisc }
+  return { arrange, update, tip, ready, playback, preview: previewDisc, glass: () => glass }
 }

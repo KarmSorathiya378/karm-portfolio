@@ -1,8 +1,10 @@
 import { projects } from './content.js'
 import { drawSketch } from './art.js'
-import { clamp, mix, smooth } from './pose.js'
+import { clamp, mix, reelEntry, smileProgress, smooth } from './pose.js'
+import { showSmile } from './monitor.js'
 
 export const coverPoint = 0.51
+export const firstFrameDistance = -0.39
 
 const order = [1, 2, 0, 3, 4]
 export const reel = [
@@ -139,6 +141,11 @@ function drawReel(ctx, w, h, distance) {
   lamp(ctx, w * 0.72, h * 0.38, Math.max(w * 0.83, h * 0.62), '#3c5141')
   lamp(ctx, w * 0.95, h * 0.67, Math.max(w * 0.53, h * 0.49), '#a76a43a0')
   lamp(ctx, w * 0.05, h * 0.84, Math.max(w * 0.77, h * 0.63), '#0b110dd6')
+  const warmth = 1 - smooth((distance - firstFrameDistance) / 1.35)
+  if (warmth > 0) {
+    const strength = Math.round(76 * warmth).toString(16).padStart(2, '0')
+    lamp(ctx, w * 0.6, h * 0.53, Math.hypot(w, h) * 0.69, '#bd6847' + strength)
+  }
 
   // A ruled plate and its brass edges stay fixed while the film slides over it.
   const table = ctx.createLinearGradient(w * 0.28, h * 0.68, w * 0.845, h * 0.1)
@@ -252,5 +259,60 @@ export function drawFilm(ctx, w, h, distance, warp, opacity) {
     drawReel(ctx, w, h, distance + 0.74 * rush ** 2)
     if (rush) exposure(ctx, w, h, rush, false)
   } else exposure(ctx, w, h, (warp - coverPoint) / (1 - coverPoint), true)
+  ctx.restore()
+}
+
+export function drawScreenEntry(ctx, w, h, p, { outline, still }) {
+  const tuning = smileProgress(p)
+  const reveal = smooth((p - 0.17) / 0.17)
+  const align = smooth((p - 0.276) / 0.184)
+  if (tuning > 0) prepareFilm()
+  if (reveal <= 0 && (!still || tuning <= 0)) return
+
+  const left = Math.min(...outline.map(({ x }) => x))
+  const top = Math.min(...outline.map(({ y }) => y))
+  const width = Math.max(...outline.map(({ x }) => x)) - left
+  const height = Math.max(...outline.map(({ y }) => y)) - top
+  if (width < 1 || height < 1) return
+
+  ctx.save()
+  ctx.clip(polygon(outline))
+  if (still) {
+    // Animate the face in the same glass opening when using the rendered stills.
+    ctx.save()
+    ctx.translate(left, top)
+    ctx.scale(width / 640, height / 440)
+    ctx.globalAlpha = smooth(tuning * 4)
+    ctx.fillStyle = '#1b1c1a'
+    ctx.fillRect(0, 0, 640, 440)
+    showSmile(ctx, 1, 0, 0, tuning)
+    ctx.restore()
+  }
+  if (reveal > 0) {
+    // The smile opens into a curved scan line. The film stays inside the rim.
+    const edge = top + height * mix(0.61, -0.09, reveal)
+    const bend = height * 0.09 * (1 - reveal)
+    const seam = new Path2D()
+    seam.moveTo(left, edge)
+    seam.quadraticCurveTo(left + width / 2, edge + bend, left + width, edge)
+    ctx.save()
+    const matte = new Path2D(seam)
+    matte.lineTo(left + width, top + height)
+    matte.lineTo(left, top + height)
+    matte.closePath()
+    ctx.clip(matte)
+    ctx.translate(mix(left, 0, align), mix(top, 0, align))
+    ctx.scale(mix(width / w, 1, align), mix(height / h, 1, align))
+    const feed = clamp((p - 0.17) / (reelEntry - 0.17))
+    const distance = firstFrameDistance - 0.27 * (1 - feed)
+    drawFilm(ctx, w, h, distance, 0, smooth(reveal * 3.4))
+    ctx.restore()
+    ctx.globalAlpha = Math.sin(Math.PI * reveal) * 0.9
+    ctx.shadowColor = '#ff9b55'
+    ctx.shadowBlur = Math.min(19, width * 0.045)
+    ctx.lineWidth = Math.min(5, width * 0.009)
+    ctx.strokeStyle = '#ffd38c'
+    ctx.stroke(seam)
+  }
   ctx.restore()
 }

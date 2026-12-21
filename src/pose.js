@@ -1,9 +1,11 @@
 export const clamp = (n) => Math.min(1, Math.max(0, n))
 export const mix = (a, b, t) => a + (b - a) * t
+export const reelEntry = 0.485
 export function smooth(t) {
   const n = clamp(t)
   return n * n * (3 - 2 * n)
 }
+export const smileProgress = (position) => smooth((position - 0.085) / 0.225)
 
 // A continuous, reversible camera track shared by the live scene and offline poses.
 export function pose(p) {

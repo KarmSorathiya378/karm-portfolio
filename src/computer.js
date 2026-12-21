@@ -2,7 +2,7 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { drawSketch } from './art.js'
-import { showDisc, showProcess } from './monitor.js'
+import { showDisc, showProcess, showSmile } from './monitor.js'
 import { makeDesk } from './desk.js'
 
 // Studio lighting is evaluated in camera space. Multiple soft boxes leave
@@ -145,13 +145,14 @@ function label(parent, text, color, x, y, z, w, h) {
 }
 
 // A continuous rounded-rectangle profile, with UVs across the curved face.
+const panelEdge = 4 * 28
 function panel(parent, mat, x, y, z, w, h, r, depth) {
   const positions = [],
     uv = [],
     indices = [],
     normals = []
-  const divisions = 28
-  const around = 4 * divisions
+  const divisions = panelEdge / 4
+  const around = panelEdge
   const rows = 12
   for (let j = 0; j <= rows; j++) {
     const s = Math.max(0.0001, j / rows)
@@ -223,7 +224,13 @@ function makeCase(root, texture) {
   panel(display, black, 0, 0, 0.038, 2.949, 2.06, 0.339, 0.052)
   box(display, black, 0, 0, 0.046, 2.813, 1.941, 0.145, 0.072)
   const screen = finish(0xffffff, 0, 2, 0.012, texture)
-  panel(display, screen, 0, 0, 0.061, 2.822, 1.945, 0.307, 0.28)
+  const glass = panel(display, screen, 0, 0, 0.061, 2.822, 1.945, 0.307, 0.28)
+  const outline = []
+  const vertices = glass.geometry.attributes.position
+  // Save the oval glass rim in face coordinates before merging the static meshes.
+  for (let i = vertices.count - panelEdge; i < vertices.count; i += 3) {
+    outline.push(new T.Vector3().fromBufferAttribute(vertices, i).add(glass.position).add(display.position))
+  }
 
   // Power key, shallow vents, status light and disk drive.
   box(face, recess, -1.222, -1.067, 1.181, 0.391, 0.285, 0.055, 0.027)
@@ -284,7 +291,7 @@ function makeCase(root, texture) {
   label(badge, 'KARM', '#fff4df', 0.211, 0.087, 0.061, 0.67, 0.24)
   label(badge, 'STUDIO', '#fff4df', 0.211, -0.133, 0.061, 0.67, 0.164)
   for (let i = 0; i < 4; i++) box(rear, rubber, -0.57 + i * 0.38, -1, -1.152, 0.26, 0.11, 0.02)
-  return { face, rear, power, light }
+  return { face, rear, power, light, outline }
 }
 
 function makeBoard(root) {
@@ -433,12 +440,12 @@ function makeDisplay() {
   texture.generateMipmaps = false
   texture.minFilter = T.LinearFilter
   let last
-  function draw(t, mode, blink, x, y, preview, play, step, brightness) {
+  function draw(t, mode, blink, x, y, preview, play, step, brightness, tuning) {
     const frame =
       brightness !== 1
         ? mode + ':' + brightness
         : mode === 'face'
-          ? [mode, blink, x, y].join()
+          ? [mode, blink, x, y, tuning].join()
           : mode + Math.floor(t * 14)
     if (last === frame && mode !== 'work' && mode !== 'story') return
     last = frame
@@ -466,18 +473,7 @@ function makeDisplay() {
       } else if (mode === 'story') {
         showProcess(ctx, step)
       } else {
-        ctx.translate(x, y)
-        for (const center of [213, 427]) {
-          ctx.beginPath()
-          ctx.roundRect(center - 25, 167 - 57 * blink, 50, 114 * blink, 20)
-          ctx.fill()
-        }
-        ctx.beginPath()
-        ctx.arc(320, 210, 102, 0.163 * Math.PI, 0.837 * Math.PI)
-        ctx.lineWidth = 22
-        ctx.strokeStyle = ctx.fillStyle
-        ctx.lineCap = 'round'
-        ctx.stroke()
+        showSmile(ctx, blink, x, y, tuning)
       }
     }
     ctx.restore()
@@ -575,7 +571,7 @@ export function createComputer(canvas) {
   const display = makeDisplay()
   const root = group(scene)
   root.rotation.order = 'ZXY'
-  const { face, rear, power, light } = makeCase(root, display.texture)
+  const { face, rear, power, light, outline } = makeCase(root, display.texture)
   const board = makeBoard(root)
   const phones = makeHeadphones(root)
   const disc = makeDisc(scene, root, camera)
@@ -625,6 +621,8 @@ export function createComputer(canvas) {
     blink = 1,
     x = 0,
     y = 0,
+    tuning = 0,
+    opening = false,
   }) {
     const rect = canvas.parentElement.getBoundingClientRect()
     const portrait = innerHeight > innerWidth
@@ -644,7 +642,7 @@ export function createComputer(canvas) {
       previousWidth = width
       overscan = extent
     }
-    display.draw(t, mode, blink, x, y, preview, play, step, brightness)
+    display.draw(t, mode, blink, x, y, preview, play, step, brightness, tuning)
     root.rotation.set(pitch, yaw + spin, roll, 'ZXY')
     root.position.set(0.005, 0.29 - 1.17 * apart, 0)
     camera.position.z = 12.5 + 4.12 * apart
@@ -690,6 +688,15 @@ export function createComputer(canvas) {
         point.getWorldPosition(anchorPoint).project(camera)
         anchor(name, (anchorPoint.x + 1) / 2, (1 - anchorPoint.y) / 2)
       }
+    }
+    if (opening) {
+      return outline.map((point) => {
+        face.localToWorld(anchorPoint.copy(point)).project(camera)
+        return {
+          x: rect.left + rect.width * (1 + anchorPoint.x) / 2,
+          y: rect.top + rect.height * (1 - anchorPoint.y) / 2,
+        }
+      })
     }
   }
   return draw
