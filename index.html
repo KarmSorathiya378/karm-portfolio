@@ -283,7 +283,7 @@
                 >Enter my studio <svg class="ne"><use href="#arrow" /></svg
               ></a>
               <button id="replay" class="text-link">
-                Replay the reel <svg><use href="#arrow" /></svg>
+                Play Signal Run <svg><use href="#arrow" /></svg>
               </button>
             </div>
           </div>
@@ -450,22 +450,34 @@
         <div id="type-help">Press Enter to send<span> · </span> AI answers can be wrong.</div>
       </div>
     </dialog>
-    <dialog id="travel" aria-label="Karm’s project reel" aria-describedby="travel-help" autofocus>
-      <button id="travel-back" type="button">
-        <svg aria-hidden="true"><use href="#arrow" /></svg> Back
-      </button>
-      <div class="reel-caption">
-        <p id="reel-medium"></p>
-        <h2 id="reel-title"></h2>
-        <p id="reel-note"></p>
+    <dialog id="travel" aria-labelledby="game-title" aria-describedby="travel-help" autofocus>
+      <div class="game-top">
+        <button id="travel-back" type="button">
+          <svg aria-hidden="true"><use href="#arrow" /></svg> Back
+        </button>
+        <h2 id="game-title">Signal Run<span>.</span></h2>
+        <div class="game-score">
+          <div id="signal-lights" aria-hidden="true"><i></i><i></i><i></i></div>
+          <span>Signals</span>
+          <output id="signal-score" aria-live="polite">0 / 3</output>
+        </div>
       </div>
-      <p class="reel-gesture" aria-hidden="true">
-        <span class="reel-scroll">Scroll</span><span class="reel-swipe">Swipe</span> forward or back
+      <div class="game-bottom">
+        <div class="game-instructions">
+          <p id="signal-prompt"></p>
+          <p><span class="game-scroll">Scroll</span><span class="game-swipe">Swipe</span> to move</p>
+        </div>
+        <div class="game-controls" role="group" aria-label="Receiver controls">
+          <button id="travel-left" type="button" aria-label="Steer left"><svg aria-hidden="true"><use href="#arrow" /></svg></button>
+          <button id="travel-pause" type="button">Pause</button>
+          <button id="travel-right" type="button" aria-label="Steer right"><svg aria-hidden="true"><use href="#arrow" /></svg></button>
+        </div>
+        <button id="travel-next" type="button">Continue <svg aria-hidden="true"><use href="#arrow" /></svg></button>
+      </div>
+      <p class="sr-only" id="travel-help">
+        Steer left or right to collect signals. Scroll or swipe to go forward or back, or use the up and down arrows.
+        Space pauses. Escape returns to the portfolio. End continues to the next section.
       </p>
-      <div class="sr-only" id="travel-help">
-        PC Builder Lab, 3DHV, Marshell, Orbit and Bloom. Scroll, swipe or use the arrow keys to move either
-        way. Space pauses the flight, Escape goes back, and End takes you to the next scene.
-      </div>
     </dialog>
     <footer>
       <a class="explore" href="#inside" aria-label="Scroll slowly or open Design and code">

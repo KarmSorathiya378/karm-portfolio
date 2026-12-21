@@ -1,7 +1,7 @@
 import { initLead } from './lead.js'
 import { showDisc } from './monitor.js'
 import { chime } from './sound.js'
-import { clamp, mix, pose, reelEntry, smileProgress, smooth } from './pose.js'
+import { clamp, mix, pose, arcadeEntry, smileProgress, smooth } from './pose.js'
 
 const compact = matchMedia('(max-aspect-ratio:9/10), (max-width:740px) and (orientation:portrait)')
 const tau = Math.PI * 2
@@ -284,7 +284,7 @@ export function initMachine(reduced, travel, spill, choose) {
     let zoom =
       1 + Math.pow(dive, 3) * (compact.matches ? 3.5 : 4.1) + Math.sin(Math.abs(p - nearest) * Math.PI) * 0.06
     if (opening) {
-      const settle = smooth((p - 0.275) / (reelEntry - 0.275))
+      const settle = smooth((p - 0.275) / (arcadeEntry - 0.275))
       const size = machine.offsetWidth
       if (!render) {
         const front = Math.min(3, state.frame)
